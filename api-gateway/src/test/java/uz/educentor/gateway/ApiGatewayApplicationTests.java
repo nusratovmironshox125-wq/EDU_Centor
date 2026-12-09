@@ -33,6 +33,7 @@ class ApiGatewayApplicationTests {
     static final String SECRET = "test-only-secret-0123456789abcdef0123456789abcdef";
     static final String ISSUER = "edu-centor";
     static final StubBackend BACKEND = new StubBackend();
+    static final StubBackend LEARNING = new StubBackend("learning");
 
     @Container
     @ServiceConnection(name = "redis")
@@ -44,6 +45,7 @@ class ApiGatewayApplicationTests {
         registry.add("educentor.jwt.secret", () -> SECRET);
         registry.add("educentor.services.auth", BACKEND::url);
         registry.add("educentor.services.academic", BACKEND::url);
+        registry.add("educentor.services.learning", LEARNING::url);
     }
 
     @Autowired
@@ -107,6 +109,20 @@ class ApiGatewayApplicationTests {
                     .expectStatus().isOk()
                     .expectBody().jsonPath("$.path").isEqualTo(path);
         }
+    }
+
+    @Test
+    void learningRoutes_winOverAcademicGroupRoute() {
+        String valid = token(SECRET, Instant.now().plusSeconds(60));
+
+        for (String path : new String[]{"/api/v1/groups/1/assignments", "/api/v1/groups/1/gradebook",
+                "/api/v1/students/42/grades", "/api/v1/quizzes/5", "/api/v1/attempts/6/submit"}) {
+            webClient.get().uri(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + valid).exchange()
+                    .expectStatus().isOk()
+                    .expectBody().jsonPath("$.path").isEqualTo(path).jsonPath("$.backend").isEqualTo("learning");
+        }
+        webClient.get().uri("/api/v1/groups/1/lessons").header(HttpHeaders.AUTHORIZATION, "Bearer " + valid)
+                .exchange().expectBody().jsonPath("$.backend").isEqualTo("default");
     }
 
     @Test

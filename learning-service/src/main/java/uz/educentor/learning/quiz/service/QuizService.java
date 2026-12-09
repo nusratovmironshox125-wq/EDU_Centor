@@ -1,0 +1,17 @@
+package uz.educentor.learning.quiz.service;
+
+import uz.educentor.learning.quiz.dto.QuizRequest;
+import uz.educentor.learning.quiz.dto.TeacherQuizResponse;
+import uz.educentor.learning.quiz.entity.Quiz;
+
+import java.util.UUID;
+
+public interface QuizService {
+
+    TeacherQuizResponse create(UUID assignmentId, QuizRequest request);
+
+    /** Teacher view with answers for staff, student view without answers for everybody else. */
+    Object view(UUID quizId);
+
+    Quiz getRequired(UUID quizId);
+}

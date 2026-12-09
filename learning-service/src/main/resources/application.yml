@@ -35,6 +35,10 @@ spring:
     locations: classpath:db/migration
     schemas: learning
     default-schema: learning
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 21MB
   kafka:
     producer:
       acks: all
@@ -54,6 +58,23 @@ educentor:
   storage:
     minio:
       bucket: learning
+  replica:
+    users: true
+    groups: true
+  learning:
+    max-submission-size: 20MB
+    allowed-content-types:
+      - application/pdf
+      - application/zip
+      - application/msword
+      - application/vnd.openxmlformats-officedocument.wordprocessingml.document
+      - application/vnd.ms-excel
+      - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+      - application/vnd.openxmlformats-officedocument.presentationml.presentation
+      - text/plain
+      - image/png
+      - image/jpeg
+    quiz-auto-submit-delay: 30s
 
 management:
   endpoints:

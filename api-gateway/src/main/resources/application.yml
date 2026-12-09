@@ -52,6 +52,19 @@ spring:
                     redis-rate-limiter.replenishRate: 5
                     redis-rate-limiter.burstCapacity: 300
                     redis-rate-limiter.requestedTokens: 3
+            # --- learning-service (before academic: more specific /groups/* paths) -------------
+            - id: learning
+              uri: ${educentor.services.learning}
+              order: 5
+              predicates:
+                - Path=/api/v1/groups/*/assignments,/api/v1/groups/*/grades,/api/v1/groups/*/gradebook,/api/v1/assignments/**,/api/v1/submissions/**,/api/v1/quizzes/**,/api/v1/attempts/**,/api/v1/grades/**,/api/v1/students/*/grades
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@userKeyResolver}"
+                    redis-rate-limiter.replenishRate: 5
+                    redis-rate-limiter.burstCapacity: 300
+                    redis-rate-limiter.requestedTokens: 3
             # --- academic-service -----------------------------------------------------------
             - id: academic
               uri: ${educentor.services.academic}
@@ -70,6 +83,12 @@ spring:
               uri: ${educentor.services.auth}
               predicates:
                 - Path=/v3/api-docs/auth
+              filters:
+                - SetPath=/v3/api-docs
+            - id: docs-learning
+              uri: ${educentor.services.learning}
+              predicates:
+                - Path=/v3/api-docs/learning
               filters:
                 - SetPath=/v3/api-docs
             - id: docs-academic
@@ -97,6 +116,8 @@ springdoc:
         url: /v3/api-docs/auth
       - name: academic
         url: /v3/api-docs/academic
+      - name: learning
+        url: /v3/api-docs/learning
 
 management:
   endpoints:

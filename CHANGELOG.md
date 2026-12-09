@@ -2,6 +2,17 @@
 
 Format [Keep a Changelog](https://keepachangelog.com/) asosida, versiyalash [SemVer](https://semver.org/) bo'yicha.
 
+## [0.3.0] - 2026-12-09
+
+### Added
+- `learning-service`: vazifalar (`FILE`, `TEXT`, `LINK`, `QUIZ`; muddat, maksimal ball, komponent), topshirish (MinIO, versiyalar, "kech" belgisi, hajm va MIME tekshiruvi), ustoz baholashi, imtihon bahosi, baho tarixi, guruh jurnali (gradebook) va o'quvchi baholari yakuniy baho bilan.
+- Testlar: savol va variantlar, server taymeri, javoblarni avtomatik saqlash, vaqt tugaganda avtomatik topshirish (scheduler, `SKIP LOCKED`), idempotent topshirish, urinishlar chegarasi. O'quvchiga to'g'ri javoblar yuborilmaydi.
+- Baholash strategiyalari: `GradingScheme` (`Points100Scheme`, `FiveScaleScheme`, `CefrScheme`, `PassFailScheme`), `GradingSchemeRegistry`, `FinalGradeCalculator` (BR-08, BR-09).
+- `assignment.created` va `grade.assigned` voqealari outbox orqali.
+- `common-lib`: guruh replikasi (`group_refs`, `group_students`, `edu.group` / `edu.enrollment` tinglovchisi, `educentor.replica.groups=true`), `GroupAccessGuard`, testlar uchun `InMemoryFileStorage`.
+- `api-gateway`: learning-service marshrutlari (academic'dan oldin) va Swagger hujjati.
+- ADR 0005: umumiy replikalar va test bahosi.
+
 ## [0.2.0] - 2026-12-09
 
 ### Added

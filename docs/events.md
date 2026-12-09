@@ -52,3 +52,12 @@ Telefon raqami voqealarga qo'shilmaydi (shaxsiy ma'lumot).
 | `attendance.marked` | `studentId` | `attendanceId` | `{ "attendanceId", "lessonId", "groupId", "studentId", "lessonDate": date, "status": "PRESENT\|ABSENT\|LATE", "previousStatus": string\|null }` |
 
 Kurs o'zgarsa, uning har bir guruhi uchun `group.updated` yuboriladi (yangi vaznlar va narx bilan). Davomat qayta belgilansa, faqat holati o'zgargan o'quvchilar uchun voqea chiqadi.
+
+### `edu.learning` (learning-service), version 1
+
+| Voqea | Kalit | `aggregateId` | `payload` |
+|---|---|---|---|
+| `assignment.created` | `groupId` | `assignmentId` | `{ "assignmentId", "groupId", "title", "type": "FILE\|TEXT\|LINK\|QUIZ", "component": "ASSIGNMENT\|EXAM\|QUIZ", "deadline": instant, "maxScore": number }` |
+| `grade.assigned` | `studentId` | `gradeId` | `{ "gradeId", "studentId", "groupId", "component", "sourceType": "ASSIGNMENT\|QUIZ\|MANUAL", "sourceId", "title", "valuePercent": number, "previousPercent": number\|null }` |
+
+`grade.assigned` faqat qiymat o'zgarganda yuboriladi (yangi baho yoki boshqa qiymat). Test bahosi o'quvchining eng yaxshi urinishi bo'yicha yangilanadi.

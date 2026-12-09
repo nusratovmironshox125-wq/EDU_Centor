@@ -16,6 +16,10 @@ final class StubBackend {
     private final HttpServer server;
 
     StubBackend() {
+        this("default");
+    }
+
+    StubBackend(String name) {
         try {
             server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         } catch (IOException ex) {
@@ -26,7 +30,7 @@ final class StubBackend {
             String correlation = exchange.getRequestHeaders().getFirst("X-Correlation-Id");
             byte[] body = ("{\"path\":\"" + exchange.getRequestURI().getPath() + "\",\"auth\":"
                     + (auth == null ? "null" : "\"present\"") + ",\"correlation\":"
-                    + (correlation == null ? "null" : "\"present\"") + "}")
+                    + (correlation == null ? "null" : "\"present\"") + ",\"backend\":\"" + name + "\"}")
                     .getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(200, body.length);

@@ -142,6 +142,34 @@ Davomat foizi (BR-07): `(PRESENT + 0.5 × LATE) / darslar × 100`, 2 xonagacha y
 
 O'qituvchi, o'quvchi va ota-ona ma'lumotlari academic-service'ga `edu.user` voqealari orqali keladi (`user_profiles` replikasi), shuning uchun avval auth-service'da foydalanuvchi yaratilgan va Kafka ishlab turgan bo'lishi kerak.
 
+### learning-service (3-bosqich)
+
+| Metod | Yo'l | Rol |
+|---|---|---|
+| GET | `/api/v1/groups/{id}/assignments` | guruh a'zolari (ustoz, o'quvchi, ota-ona, admin) |
+| POST | `/api/v1/groups/{id}/assignments` (`FILE`, `TEXT`, `LINK`, `QUIZ`) | TEACHER (o'z guruhi) |
+| GET, PUT, DELETE | `/api/v1/assignments/{id}` | guruh a'zolari / TEACHER |
+| POST | `/api/v1/assignments/{id}/submissions` (multipart: `file`, `text` yoki `link`) | STUDENT |
+| GET | `/api/v1/assignments/{id}/submissions` (filtr: `late`, `graded`) | TEACHER, ADMIN |
+| GET | `/api/v1/submissions/{id}/file` | TEACHER, STUDENT (o'zi) |
+| PUT | `/api/v1/submissions/{id}/grade` (`score`: 0 dan `maxScore` gacha) | TEACHER |
+| POST | `/api/v1/groups/{id}/grades` (imtihon bahosi, foizda) | TEACHER |
+| GET | `/api/v1/groups/{id}/gradebook` | TEACHER, ADMIN |
+| GET | `/api/v1/students/{id}/grades` (filtr: `groupId`) | ADMIN, ustozi, o'zi, ota-onasi |
+| GET | `/api/v1/grades/{id}/history` | TEACHER, ADMIN |
+| POST | `/api/v1/assignments/{id}/quiz` | TEACHER |
+| GET | `/api/v1/quizzes/{id}` (o'quvchiga to'g'ri javoblarsiz) | TEACHER, STUDENT |
+| POST | `/api/v1/quizzes/{id}/attempts` | STUDENT |
+| PUT | `/api/v1/attempts/{id}/answers` (avtomatik saqlash) | STUDENT |
+| POST | `/api/v1/attempts/{id}/submit` (takroriy chaqiruv o'sha natijani qaytaradi) | STUDENT |
+| GET | `/api/v1/attempts/{id}/result` | STUDENT (o'zi), TEACHER |
+
+- Har yangi topshirish yangi versiya bo'ladi, eskilari saqlanadi. Muddatdan keyin topshirilsa `late = true`.
+- Fayl: 20 MB gacha, ruxsat etilgan turlar `educentor.learning.allowed-content-types` da (PDF, Word, Excel, PowerPoint, ZIP, TXT, PNG, JPEG). Fayllar MinIO'dagi `learning` bucket'ida.
+- Test taymeri serverda: `deadlineAt = startedAt + vaqt chegarasi`. Vaqt tugagach javob saqlanmaydi, scheduler (har 30 soniyada) urinishni saqlangan javoblar bilan o'zi topshiradi. Test bahosi eng yaxshi urinish natijasi (ADR 0005).
+- Yakuniy baho (BR-08): komponentlar (ASSIGNMENT, EXAM, QUIZ) o'rtachasi vaznlar bo'yicha qo'shiladi, baho yo'q komponent hisobga olinmaydi. Natija kurs sxemasiga o'tkaziladi (BR-09): `POINTS_100`, `FIVE_SCALE` (86/71/56), `CEFR` (chegaralar sxema `config` ida), `PASS_FAIL` (60).
+- Guruh, o'quvchi va ota-ona ma'lumotlari learning-service'ga academic va auth voqealari orqali keladi.
+
 ## Xavfsizlik
 
 Baza logini va paroli, JWT secret va Telegram token faqat `.env` faylida saqlanadi. `.env` repozitoriyaga qo'shilmaydi, namunasi — `.env.example`.

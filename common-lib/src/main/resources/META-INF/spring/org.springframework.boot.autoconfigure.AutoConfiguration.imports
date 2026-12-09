@@ -6,3 +6,4 @@ uz.educentor.common.config.CommonMessagingAutoConfiguration
 uz.educentor.common.config.CommonStorageAutoConfiguration
 uz.educentor.common.config.CommonOpenApiAutoConfiguration
 uz.educentor.common.config.CommonReplicaAutoConfiguration
+uz.educentor.common.config.CommonGroupReplicaAutoConfiguration

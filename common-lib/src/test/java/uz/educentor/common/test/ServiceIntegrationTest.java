@@ -12,14 +12,15 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Full Spring context with a real PostgreSQL (Testcontainers), a test-only JWT secret and the outbox relay off.
+ * Full Spring context with a real PostgreSQL (Testcontainers), in-memory file storage, a test-only JWT secret
+ * and the outbox relay off.
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
 @SpringBootTest
 @ActiveProfiles("test")
-@Import(PostgresTestcontainersConfiguration.class)
+@Import({PostgresTestcontainersConfiguration.class, InMemoryStorageTestConfiguration.class})
 @TestPropertySource(properties = {
         "educentor.jwt.secret=" + TestJwt.SECRET,
         "educentor.outbox.relay-enabled=false",

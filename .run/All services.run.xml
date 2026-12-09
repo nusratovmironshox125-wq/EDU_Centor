@@ -1,0 +1,13 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="All services" type="CompoundRunConfigurationType">
+    <toRun name="auth-service" type="Application" />
+    <toRun name="academic-service" type="Application" />
+    <toRun name="learning-service" type="Application" />
+    <toRun name="media-service" type="Application" />
+    <toRun name="billing-service" type="Application" />
+    <toRun name="insight-service" type="Application" />
+    <toRun name="notification-service" type="Application" />
+    <toRun name="api-gateway" type="Application" />
+    <method v="2" />
+  </configuration>
+</component>

@@ -27,7 +27,7 @@ Kafka kaliti: `studentId` yoki `aggregateId`. Qayta ishlab bo'lmagan xabarlar `<
 | `edu.group` | `group.created`, `group.updated` | academic | learning, media, billing, insight |
 | `edu.enrollment` | `enrollment.created`, `enrollment.status-changed` | academic | learning, media, billing, insight |
 | `edu.attendance` | `attendance.marked` | academic | insight, notification |
-| `edu.learning` | `assignment.created`, `grade.assigned` | learning | insight, notification |
+| `edu.learning` | `assignment.created`, `submission.created`, `grade.assigned` | learning | insight, notification |
 | `edu.billing` | `payment.received`, `payment-status.changed` | billing | insight, notification |
 | `edu.video` | `video.watched`, `video.completed` | media | insight |
 | `edu.insight` | `risk.level-changed`, `weekly-report.ready` | insight | notification |
@@ -58,6 +58,7 @@ Kurs o'zgarsa, uning har bir guruhi uchun `group.updated` yuboriladi (yangi vazn
 | Voqea | Kalit | `aggregateId` | `payload` |
 |---|---|---|---|
 | `assignment.created` | `groupId` | `assignmentId` | `{ "assignmentId", "groupId", "title", "type": "FILE\|TEXT\|LINK\|QUIZ", "component": "ASSIGNMENT\|EXAM\|QUIZ", "deadline": instant, "maxScore": number }` |
+| `submission.created` | `studentId` | `submissionId` | `{ "submissionId", "assignmentId", "groupId", "studentId", "version": number, "submittedAt": instant, "late": boolean }` |
 | `grade.assigned` | `studentId` | `gradeId` | `{ "gradeId", "studentId", "groupId", "component", "sourceType": "ASSIGNMENT\|QUIZ\|MANUAL", "sourceId", "title", "valuePercent": number, "previousPercent": number\|null }` |
 
 `grade.assigned` faqat qiymat o'zgarganda yuboriladi (yangi baho yoki boshqa qiymat). Test bahosi o'quvchining eng yaxshi urinishi bo'yicha yangilanadi.
@@ -79,3 +80,12 @@ Kurs o'zgarsa, uning har bir guruhi uchun `group.updated` yuboriladi (yangi vazn
 | `video.completed` | `studentId` | `progressId` | `{ "videoId", "groupId", "studentId", "completedAt": instant }` |
 
 `video.watched` o'quvchi va video bo'yicha kuniga (Toshkent vaqti) ko'pi bilan bitta. `video.completed` o'quvchi videoning 90% ga birinchi marta yetganda bir marta yuboriladi. Ikkalasi ham daqiqalik flush paytida yoziladi.
+
+### `edu.insight` (insight-service), version 1
+
+| Voqea | Kalit | `aggregateId` | `payload` |
+|---|---|---|---|
+| `risk.level-changed` | `studentId` | `riskScoreId` | `{ "studentId", "groupId", "groupName", "teacherId", "week": date, "previousLevel": "GREEN\|YELLOW\|RED"\|null, "level", "score": number, "reasons": [{ "code", "points", "detail" }] }` |
+| `weekly-report.ready` | `studentId` | `riskScoreId` | `{ "studentId", "groupId", "groupName", "week": date, "attendancePercent": number\|null, "averageGrade": number\|null, "paymentStatus": string\|null, "debt": number, "riskLevel", "riskScore": number }` |
+
+`risk.level-changed` faqat daraja o'zgarganda yuboriladi (birinchi hisobda oldingi daraja `GREEN` deb olinadi, `previousLevel = null`). `weekly-report.ready` har dushanba 06:00 dagi hisobda har faol o'quvchi va guruh uchun bitta.

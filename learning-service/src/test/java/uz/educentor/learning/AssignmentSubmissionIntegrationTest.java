@@ -106,6 +106,11 @@ class AssignmentSubmissionIntegrationTest extends LearningIntegrationTest {
         long gradeEvents = outbox.findAll().stream().map(OutboxEvent::getEventType)
                 .filter(LearningEventPublisher.GRADE_ASSIGNED::equals).count();
         assertThat(gradeEvents).isGreaterThanOrEqualTo(2);
+        long submissionEvents = outbox.findAll().stream()
+                .filter(event -> event.getEventType().equals(LearningEventPublisher.SUBMISSION_CREATED)
+                        && event.getMessageKey().equals(student.toString()))
+                .count();
+        assertThat(submissionEvents).isEqualTo(2);
 
         // an assignment with submissions can not be deleted
         mockMvc.perform(delete("/api/v1/assignments/" + assignmentId).header(HttpHeaders.AUTHORIZATION, teacherBearer))

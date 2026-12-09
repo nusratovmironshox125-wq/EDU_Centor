@@ -1,0 +1,192 @@
+package uz.educentor.insight;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.messaging.converter.MappingJackson2MessageConverter;
+import org.springframework.messaging.simp.stomp.StompFrameHandler;
+import org.springframework.messaging.simp.stomp.StompHeaders;
+import org.springframework.messaging.simp.stomp.StompSession;
+import org.springframework.messaging.simp.stomp.StompSessionHandlerAdapter;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.socket.WebSocketHttpHeaders;
+import org.springframework.web.socket.client.standard.StandardWebSocketClient;
+import org.springframework.web.socket.messaging.WebSocketStompClient;
+import org.testcontainers.kafka.KafkaContainer;
+import org.testcontainers.utility.DockerImageName;
+import uz.educentor.common.messaging.EventEnvelope;
+import uz.educentor.common.messaging.Topics;
+import uz.educentor.common.security.Role;
+import uz.educentor.common.test.InMemoryStorageTestConfiguration;
+import uz.educentor.common.test.PostgresTestcontainersConfiguration;
+import uz.educentor.common.test.TestJwt;
+import uz.educentor.insight.realtime.LiveUpdate;
+import uz.educentor.insight.support.InsightFixtures;
+import uz.educentor.insight.support.RedisTestcontainersConfiguration;
+
+import java.lang.reflect.Type;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.util.UUID;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
+
+/**
+ * DoD: attendance marked in academic-service reaches the dashboard within seconds, through real Kafka, and the
+ * people concerned get a live message over STOMP.
+ */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ActiveProfiles("test")
+@Import({PostgresTestcontainersConfiguration.class, InMemoryStorageTestConfiguration.class,
+        RedisTestcontainersConfiguration.class, LiveUpdateKafkaIntegrationTest.KafkaConfig.class})
+@TestPropertySource(properties = {
+        "educentor.jwt.secret=" + TestJwt.SECRET,
+        "educentor.outbox.relay-enabled=false",
+        "educentor.insight.risk-enabled=false"
+})
+class LiveUpdateKafkaIntegrationTest {
+
+    @LocalServerPort
+    private int port;
+    @Autowired
+    private KafkaTemplate<String, String> kafka;
+    @Autowired
+    private ObjectMapper objectMapper;
+    @Autowired
+    private InsightFixturesFactory fixtures;
+
+    private InsightFixtures fx;
+    private WebSocketStompClient stompClient;
+    private RestClient http;
+
+    @BeforeEach
+    void setUp() {
+        fx = fixtures.create();
+        stompClient = new WebSocketStompClient(new StandardWebSocketClient());
+        MappingJackson2MessageConverter converter = new MappingJackson2MessageConverter();
+        converter.setObjectMapper(objectMapper);
+        stompClient.setMessageConverter(converter);
+        http = RestClient.create("http://localhost:" + port);
+    }
+
+    @AfterEach
+    void tearDown() {
+        stompClient.stop();
+    }
+
+    @Test
+    void attendanceFromKafka_updatesDashboardAndPushesToTeacherAndStudent() throws Exception {
+        UUID teacher = fx.user(Role.TEACHER);
+        UUID groupId = fx.group(teacher);
+        UUID student = fx.user(Role.STUDENT);
+        fx.enroll(groupId, student, LocalDate.now().minusMonths(1));
+        String teacherBearer = fx.bearer(teacher, Role.TEACHER);
+        assertThat(lessonsOnTeacherDashboard(teacherBearer)).isZero();
+
+        BlockingQueue<LiveUpdate> teacherUpdates = subscribe(teacherBearer);
+        BlockingQueue<LiveUpdate> studentUpdates = subscribe(fx.bearer(student, Role.STUDENT));
+
+        EventEnvelope marked = fx.attendance(groupId, student, LocalDate.now(), "PRESENT", java.time.Instant.now());
+        kafka.send(Topics.ATTENDANCE, student.toString(), objectMapper.writeValueAsString(marked)).get();
+
+        LiveUpdate update = teacherUpdates.poll(15, TimeUnit.SECONDS);
+        assertThat(update).isNotNull();
+        assertThat(update.kind()).isEqualTo("attendance");
+        assertThat(update.studentId()).isEqualTo(student);
+        assertThat(studentUpdates.poll(5, TimeUnit.SECONDS)).isNotNull();
+        await().atMost(Duration.ofSeconds(5))
+                .untilAsserted(() -> assertThat(lessonsOnTeacherDashboard(teacherBearer)).isEqualTo(1));
+    }
+
+    @Test
+    void connectWithoutToken_isRefused() {
+        assertThatThrownBy(() -> stompClient.connectAsync("ws://localhost:" + port + "/ws",
+                new WebSocketHttpHeaders(), new StompHeaders(), new StompSessionHandlerAdapter() {
+                }).get(5, TimeUnit.SECONDS).subscribe("/user/queue/updates", new StompFrameHandler() {
+                    @Override
+                    public Type getPayloadType(StompHeaders headers) {
+                        return LiveUpdate.class;
+                    }
+
+                    @Override
+                    public void handleFrame(StompHeaders headers, Object payload) {
+                    }
+                }))
+                .isInstanceOfAny(ExecutionException.class, java.util.concurrent.TimeoutException.class,
+                        IllegalStateException.class);
+    }
+
+    private BlockingQueue<LiveUpdate> subscribe(String bearer) throws Exception {
+        StompHeaders connect = new StompHeaders();
+        connect.add(HttpHeaders.AUTHORIZATION, bearer);
+        StompSession session = stompClient.connectAsync("ws://localhost:" + port + "/ws", new WebSocketHttpHeaders(),
+                connect, new StompSessionHandlerAdapter() {
+                }).get(5, TimeUnit.SECONDS);
+        BlockingQueue<LiveUpdate> updates = new LinkedBlockingQueue<>();
+        StompSession.Receiptable subscription = session.subscribe("/user/queue/updates", new StompFrameHandler() {
+            @Override
+            public Type getPayloadType(StompHeaders headers) {
+                return LiveUpdate.class;
+            }
+
+            @Override
+            public void handleFrame(StompHeaders headers, Object payload) {
+                updates.add((LiveUpdate) payload);
+            }
+        });
+        assertThat(subscription).isNotNull();
+        // let the broker register the subscription before events flow
+        Thread.sleep(300);
+        return updates;
+    }
+
+    private int lessonsOnTeacherDashboard(String bearer) throws Exception {
+        String body = http.get().uri("/api/v1/dashboard/teacher").header(HttpHeaders.AUTHORIZATION, bearer)
+                .retrieve().body(String.class);
+        JsonNode rows = objectMapper.readTree(body).get("data").get("groups").get(0).get("rows");
+        return rows.get(0).get("attendancePercent").isNull() ? 0 : 1;
+    }
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class KafkaConfig {
+
+        @Bean
+        @ServiceConnection
+        KafkaContainer kafkaContainer() {
+            return new KafkaContainer(DockerImageName.parse("apache/kafka:4.2.2"));
+        }
+
+        @Bean
+        InsightFixturesFactory insightFixturesFactory(ObjectMapper objectMapper,
+                                                      uz.educentor.common.security.JwtTokenService tokens,
+                                                      uz.educentor.common.messaging.IdempotentConsumer consumer,
+                                                      uz.educentor.common.replica.UserReplicaService users,
+                                                      uz.educentor.common.groupreplica.GroupReplicaService groups,
+                                                      uz.educentor.insight.messaging.InsightEventHandler handler) {
+            return () -> new InsightFixtures(objectMapper, tokens, consumer, users, groups, handler);
+        }
+    }
+
+    interface InsightFixturesFactory {
+        InsightFixtures create();
+    }
+}

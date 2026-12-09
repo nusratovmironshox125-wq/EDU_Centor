@@ -19,4 +19,7 @@ public interface UserDirectory {
     Map<UUID, UserProfile> findAll(Collection<UUID> userIds);
 
     Collection<UUID> parentsOf(UUID studentId);
+
+    /** Ids of active users with the role (for example every admin, to push live updates). */
+    Collection<UUID> activeIdsWithRole(Role role);
 }

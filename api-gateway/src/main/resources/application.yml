@@ -78,6 +78,25 @@ spring:
                     redis-rate-limiter.replenishRate: 5
                     redis-rate-limiter.burstCapacity: 300
                     redis-rate-limiter.requestedTokens: 3
+            # --- insight-service (before academic: more specific /groups/* and /students/* paths)
+            - id: insight
+              uri: ${educentor.services.insight}
+              order: 5
+              predicates:
+                - Path=/api/v1/dashboard/**,/api/v1/groups/*/stats,/api/v1/students/*/stats,/api/v1/students/*/risk,/api/v1/reports/**,/api/v1/risk/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@userKeyResolver}"
+                    redis-rate-limiter.replenishRate: 5
+                    redis-rate-limiter.burstCapacity: 300
+                    redis-rate-limiter.requestedTokens: 3
+            # STOMP over WebSocket; the token is checked by insight-service in the CONNECT frame.
+            - id: insight-ws
+              uri: ${educentor.services.insight}
+              order: 5
+              predicates:
+                - Path=/ws,/ws/**
             # --- academic-service -----------------------------------------------------------
             - id: academic
               uri: ${educentor.services.academic}
@@ -129,6 +148,12 @@ spring:
                 - Path=/v3/api-docs/media
               filters:
                 - SetPath=/v3/api-docs
+            - id: docs-insight
+              uri: ${educentor.services.insight}
+              predicates:
+                - Path=/v3/api-docs/insight
+              filters:
+                - SetPath=/v3/api-docs
             - id: docs-academic
               uri: ${educentor.services.academic}
               predicates:
@@ -160,6 +185,8 @@ springdoc:
         url: /v3/api-docs/billing
       - name: media
         url: /v3/api-docs/media
+      - name: insight
+        url: /v3/api-docs/insight
 
 management:
   endpoints:

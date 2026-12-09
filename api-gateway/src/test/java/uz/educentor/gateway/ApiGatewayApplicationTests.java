@@ -36,6 +36,7 @@ class ApiGatewayApplicationTests {
     static final StubBackend LEARNING = new StubBackend("learning");
     static final StubBackend BILLING = new StubBackend("billing");
     static final StubBackend MEDIA = new StubBackend("media");
+    static final StubBackend INSIGHT = new StubBackend("insight");
 
     @Container
     @ServiceConnection(name = "redis")
@@ -50,6 +51,7 @@ class ApiGatewayApplicationTests {
         registry.add("educentor.services.learning", LEARNING::url);
         registry.add("educentor.services.billing", BILLING::url);
         registry.add("educentor.services.media", MEDIA::url);
+        registry.add("educentor.services.insight", INSIGHT::url);
     }
 
     @Autowired
@@ -151,6 +153,21 @@ class ApiGatewayApplicationTests {
                     .expectStatus().isOk()
                     .expectBody().jsonPath("$.path").isEqualTo(path).jsonPath("$.backend").isEqualTo("media");
         }
+    }
+
+    @Test
+    void insightRoutes_winOverAcademicRoutes() {
+        String valid = token(SECRET, Instant.now().plusSeconds(60));
+
+        for (String path : new String[]{"/api/v1/dashboard/teacher", "/api/v1/groups/1/stats",
+                "/api/v1/students/2/stats", "/api/v1/students/2/risk", "/api/v1/reports/attendance",
+                "/api/v1/risk/students"}) {
+            webClient.get().uri(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + valid).exchange()
+                    .expectStatus().isOk()
+                    .expectBody().jsonPath("$.path").isEqualTo(path).jsonPath("$.backend").isEqualTo("insight");
+        }
+        webClient.get().uri("/api/v1/students/2/attendance").header(HttpHeaders.AUTHORIZATION, "Bearer " + valid)
+                .exchange().expectBody().jsonPath("$.backend").isEqualTo("default");
     }
 
     @Test

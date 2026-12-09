@@ -67,6 +67,12 @@ public class UserReplicaService implements UserDirectory {
         return parentChildren.findParentIds(studentId);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public Collection<UUID> activeIdsWithRole(Role role) {
+        return profiles.findActiveIdsByRole(role);
+    }
+
     private void upsert(UserPayload payload) {
         UserProfile profile = profiles.findById(payload.userId()).orElseGet(() -> new UserProfile(payload.userId()));
         profile.setFullName(payload.fullName());

@@ -2,6 +2,18 @@
 
 Format [Keep a Changelog](https://keepachangelog.com/) asosida, versiyalash [SemVer](https://semver.org/) bo'yicha.
 
+## [0.6.0] - 2026-12-09
+
+### Added
+- `insight-service`: davomat, baho, vazifa, to'lov va video voqealari consumer'lari; agregat jadvallar (`attendance_stats`, `grade_stats`, `payment_status_view`, `video_engagement`, `risk_scores`); 4 ta dashboard (admin, ustoz, o'quvchi, ota-ona); guruh va o'quvchi statistikasi; davomat hisoboti.
+- Xavf radari: 6 ta `RiskRule` (ketma-ket qoldirish, 30 kunlik davomat, baho tendensiyasi, qarz, video faolligi, topshirilmagan vazifalar), `RiskScoreCalculator`, dushanba 06:00 scheduler, `risk.level-changed` va `weekly-report.ready` voqealari.
+- Jonli yangilanish: STOMP over WebSocket (`/ws`, `/user/queue/updates`), JWT `CONNECT` kadrida.
+- Dashboardlar uchun Redis kesh, o'zgarishda tozalanadi.
+- `learning-service`: `submission.created` voqeasi.
+- `common-lib`: `UserDirectory.activeIdsWithRole`.
+- `api-gateway`: insight-service marshrutlari, `/ws` va Swagger hujjati.
+- ADR 0008.
+
 ## [0.5.0] - 2026-12-09
 
 ### Added

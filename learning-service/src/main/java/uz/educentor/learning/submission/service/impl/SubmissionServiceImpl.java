@@ -25,6 +25,7 @@ import uz.educentor.learning.grade.dto.GradeResponse;
 import uz.educentor.learning.grade.entity.GradeSourceType;
 import uz.educentor.learning.grade.service.GradeService;
 import uz.educentor.learning.grading.domain.Percent;
+import uz.educentor.learning.messaging.LearningEventPublisher;
 import uz.educentor.learning.submission.dto.GradeSubmissionRequest;
 import uz.educentor.learning.submission.dto.StoredFile;
 import uz.educentor.learning.submission.dto.SubmissionResponse;
@@ -58,6 +59,7 @@ public class SubmissionServiceImpl implements SubmissionService {
     private final CurrentUserProvider currentUser;
     private final FileStorage storage;
     private final LearningProperties properties;
+    private final LearningEventPublisher events;
     private final Clock clock;
 
     @Override
@@ -77,6 +79,7 @@ public class SubmissionServiceImpl implements SubmissionService {
         submission.setLate(now.isAfter(assignment.getDeadline()));
         fillContent(submission, assignment, file, text, link);
         Submission saved = repository.saveAndFlush(submission);
+        events.submissionCreated(saved, assignment.getGroupId());
         return toResponse(saved, null, grades.gradesOfSource(GradeSourceType.ASSIGNMENT, assignmentId,
                 List.of(student.id())));
     }

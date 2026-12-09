@@ -214,6 +214,28 @@ O'qituvchi, o'quvchi va ota-ona ma'lumotlari academic-service'ga `edu.user` voqe
 - Docker'da ishlaganda brauzer ochadigan havola manzili: `.env` dagi `MINIO_PUBLIC_ENDPOINT`.
 - Batafsil qarorlar: ADR 0007.
 
+### insight-service (6-bosqich)
+
+| Metod | Yo'l | Rol |
+|---|---|---|
+| GET | `/api/v1/dashboard/admin` | ADMIN |
+| GET | `/api/v1/dashboard/teacher` | TEACHER |
+| GET | `/api/v1/dashboard/student` | STUDENT |
+| GET | `/api/v1/dashboard/parent/{studentId}` | PARENT (bog'langan farzand) |
+| GET | `/api/v1/groups/{id}/stats` | ADMIN, TEACHER (o'z guruhi) |
+| GET | `/api/v1/students/{id}/stats` | ADMIN, TEACHER (o'z guruhlari), STUDENT (o'zi), PARENT |
+| GET | `/api/v1/reports/attendance` (filtr: `groupId`, `from`, `to`) | ADMIN, TEACHER (o'z guruhi) |
+| GET | `/api/v1/risk/students` (filtr: `level`, `groupId`) | ADMIN, TEACHER (o'z guruhlari) |
+| GET | `/api/v1/students/{id}/risk` | ADMIN, TEACHER (o'z guruhlari) |
+| POST | `/api/v1/risk/recalculate` | ADMIN |
+| WS | `/ws` (STOMP, `CONNECT` da `Authorization: Bearer ...`, obuna `/user/queue/updates`) | barcha |
+
+- Dashboardlar tayyor agregatlardan o'qiladi va Redis'da keshlanadi. Davomat, baho, to'lov yoki video voqeasi kelganda kesh tozalanadi va tegishli foydalanuvchilarga WebSocket orqali `{kind, studentId, groupId}` xabari boradi.
+- Davomat % (BR-07) = (PRESENT + 0,5 × LATE) / belgilangan darslar × 100. LATE koeffitsienti: `educentor.insight.late-weight`.
+- Xavf radari (BR-10) har dushanba 06:00 da (Toshkent vaqti) hisoblanadi. Qoidalar va ballar `application.yml` dagi `educentor.insight.risk` bo'limida. 0–29 `GREEN`, 30–59 `YELLOW`, ≥60 `RED`. Daraja o'zgarganda `risk.level-changed` bir marta yuboriladi.
+- Ustoz to'lov summalarini ko'rmaydi, faqat holat belgisini ko'radi (BR-15).
+- Batafsil qarorlar: ADR 0008.
+
 ## Xavfsizlik
 
 Baza logini va paroli, JWT secret va Telegram token faqat `.env` faylida saqlanadi. `.env` repozitoriyaga qo'shilmaydi, namunasi — `.env.example`.

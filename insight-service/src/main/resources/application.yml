@@ -51,6 +51,55 @@ educentor:
     access-token-ttl: 15m
     refresh-token-ttl: 7d
     secret: ${JWT_SECRET:}
+  security:
+    # STOMP over WebSocket: the token is checked in the CONNECT frame (browsers can not send headers on upgrade).
+    public-paths:
+      - /ws
+      - /ws/**
+  replica:
+    users: true
+    groups: true
+  insight:
+    zone: Asia/Tashkent
+    # BR-07: a LATE mark counts as this share of a lesson.
+    late-weight: 0.5
+    risk-cron: "0 0 6 * * MON"
+    risk-enabled: true
+    dashboard-cache-ttl: 5m
+    websocket-allowed-origins:
+      - ${FRONTEND_ORIGIN:http://localhost:3000}
+    # Risk radar (TZ 2.2.1). Points are starting values.
+    risk:
+      consecutive-absences:
+        warn-count: 2
+        warn-points: 15
+        high-count: 3
+        high-points: 30
+      attendance-rate:
+        window-days: 30
+        warn-below: 80
+        warn-points: 10
+        high-below: 60
+        high-points: 20
+      grade-trend:
+        window: 3
+        warn-drop: 10
+        warn-points: 15
+        high-drop: 20
+        high-points: 25
+      debt:
+        warn-days: 7
+        warn-points: 10
+        high-days: 30
+        high-points: 20
+      video:
+        inactive-days: 14
+        points: 10
+      missed-assignments:
+        min-count: 2
+        points: 15
+      yellow-from: 30
+      red-from: 60
 
 management:
   endpoints:

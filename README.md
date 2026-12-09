@@ -4,7 +4,7 @@ O'quv markazini boshqarish platformasi: ingliz tili, matematika, IT va boshqa yo
 
 To'liq texnik topshiriq: [TZ.md](TZ.md).
 
-> **Holat:** 0-bosqich (`v0.0.0`) — poydevor. Biznes funksiyalari 1-bosqichdan boshlab qo'shiladi.
+> **Holat:** 1-bosqich (`v0.1.0`) — autentifikatsiya va API gateway.
 
 ## Arxitektura
 
@@ -87,9 +87,34 @@ docs/                arxitektura, voqealar, ADR
 .run/                IntelliJ run konfiguratsiyalari
 ```
 
-## Demo akkauntlar va Swagger
+## Swagger va kirish
 
-1-bosqichdan keyin qo'shiladi. Swagger UI: `http://localhost:8080/swagger-ui.html`.
+1. Redis kerak (rate limit uchun): `docker compose up -d redis`.
+2. `auth-service` va `api-gateway` ni `dev` profilida ishga tushiring.
+3. Swagger UI: http://localhost:8080/swagger-ui.html — yuqoridan `auth` ni tanlang.
+4. `POST /api/v1/auth/login` → `{"login": "+998900000001", "password": "<.env dagi SEED_ADMIN_PASSWORD>"}`.
+5. Javobdagi `accessToken` ni **Authorize** tugmasiga qo'ying va `GET /api/v1/users/me` ni chaqiring.
+
+| Akkaunt | Login | Parol |
+|---|---|---|
+| Admin (dev/docker profilida avtomatik yaratiladi) | `+998900000001` | `.env` dagi `SEED_ADMIN_PASSWORD` |
+
+Token muddatlari: access 15 daqiqa, refresh 7 kun. Refresh token har ishlatilganda almashtiriladi; eski token qayta ishlatilsa, foydalanuvchining barcha refresh tokenlari bekor qilinadi.
+
+Rate limit (gateway, Redis): login — IP bo'yicha daqiqasiga 5 ta, qolgan so'rovlar — foydalanuvchi bo'yicha daqiqasiga 100 ta. Oshib ketsa `429`.
+
+## API (1-bosqich)
+
+| Metod | Yo'l | Rol |
+|---|---|---|
+| POST | `/api/v1/auth/login`, `/api/v1/auth/refresh` | ochiq |
+| POST | `/api/v1/auth/logout` | barcha |
+| GET | `/api/v1/users/me` | barcha |
+| GET, POST | `/api/v1/users` (filtr: `role`, `active`, `q`; `page`, `size`, `sort`) | ADMIN |
+| GET, PUT | `/api/v1/users/{id}` | ADMIN |
+| PATCH | `/api/v1/users/{id}/active` | ADMIN |
+| POST, DELETE | `/api/v1/users/{parentId}/children/{studentId}` | ADMIN |
+| GET | `/api/v1/users/{parentId}/children` | ADMIN, PARENT (o'zi) |
 
 ## Xavfsizlik
 

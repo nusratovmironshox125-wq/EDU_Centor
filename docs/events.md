@@ -34,4 +34,11 @@ Kafka kaliti: `studentId` yoki `aggregateId`. Qayta ishlab bo'lmagan xabarlar `<
 
 ## Payload'lar
 
-1-bosqichdan boshlab to'ldiriladi.
+### `edu.user` (auth-service), version 1
+
+| Voqea | Kalit | `aggregateId` | `payload` |
+|---|---|---|---|
+| `user.created`, `user.updated` | `userId` | `userId` | `{ "userId": UUID, "fullName": string, "email": string\|null, "role": "ADMIN\|TEACHER\|STUDENT\|PARENT", "active": boolean }` |
+| `parent.linked`, `parent.unlinked` | `studentId` | `parentId` | `{ "parentId": UUID, "studentId": UUID }` |
+
+Telefon raqami voqealarga qo'shilmaydi (shaxsiy ma'lumot).

@@ -201,6 +201,8 @@ input[type='checkbox'] {
   padding: 1.5rem;
   max-width: 1200px;
   width: 100%;
+  /* lets wide tables scroll inside their card instead of widening the page on phones */
+  min-width: 0;
 }
 
 /* cards and stats */
@@ -693,6 +695,44 @@ td.bad,
   color: var(--muted);
 }
 
+/* users */
+button.danger {
+  color: var(--red);
+  border-color: var(--red-bg);
+}
+
+tr.inactive td {
+  color: var(--muted);
+}
+
+td.nowrap {
+  white-space: nowrap;
+}
+
+.small {
+  font-size: 0.82rem;
+}
+
+.actions.wrap {
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.list-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+}
+
 /* phones */
 @media (max-width: 760px) {
   .app {
@@ -734,6 +774,46 @@ td.bad,
 
   .card {
     padding: 0.8rem;
+  }
+
+  /* users list: one card per person instead of a wide table */
+  .user-cards thead {
+    display: none;
+  }
+
+  .user-cards table,
+  .user-cards tbody,
+  .user-cards tr,
+  .user-cards td {
+    display: block;
+  }
+
+  .user-cards tr {
+    border-bottom: 1px solid var(--border);
+    padding: 0.5rem 0;
+  }
+
+  .user-cards td {
+    border: none;
+    padding: 0.15rem 0;
+  }
+
+  .user-cards td[data-label]::before {
+    content: attr(data-label) ': ';
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .user-cards td:first-child::before {
+    content: none;
+  }
+
+  .user-cards td:first-child {
+    font-weight: 600;
+  }
+
+  .user-cards td:last-child {
+    padding-top: 0.4rem;
   }
 }
 

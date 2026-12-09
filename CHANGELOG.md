@@ -4,6 +4,12 @@ Format [Keep a Changelog](https://keepachangelog.com/) asosida, versiyalash [Sem
 
 ## [Unreleased]
 
+### Added
+- Frontend: admin uchun "Foydalanuvchilar" sahifasi (`/users`): qidiruv, rol va holat bo'yicha filtr, foydalanuvchi yaratish va tahrirlash (Admin, Ustoz, O'quvchi, Ota-ona), bloklash/faollashtirish, ota-onaga farzand biriktirish va ajratish. Telefonda ro'yxat kartochka ko'rinishida.
+
+### Fixed
+- Frontend: telefonda keng jadvallar sahifani kengaytirmaydi, karta ichida suriladi.
+
 ### Changed
 - Kafka o'rniga PostgreSQL outbox + OpenFeign ([ADR 0012](docs/adr/0012-outbox-delivery-over-openfeign.md)): voqea va har qabul qiluvchi uchun `outbox_deliveries` qatori bitta tranzaksiyada yoziladi, `OutboxRelay` ularni OpenFeign bilan `POST /internal/events` ga yuboradi. Qabul qiluvchi tartibi saqlanadi, qayta urinish backoff bilan (1 s, 5 s, 30 s, 2 daqiqa, 5 daqiqa), qabul qiluvchi o'chiq bo'lsa voqea kutadi.
 - Listener'lar `EventSubscriber` ga aylandi; `/internal/events` `JWT_SECRET` dan hosil qilingan ichki token bilan himoyalangan (`.env` ga yangi qiymat kerak emas).

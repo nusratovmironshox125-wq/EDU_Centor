@@ -19,6 +19,7 @@ import uz.educentor.insight.support.InsightFixtures;
 import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -54,7 +55,7 @@ class DashboardWithoutRedisIntegrationTest {
 
     @Test
     void adminDashboard_redisDown_isBuiltFromDatabase() throws Exception {
-        InsightFixtures fx = new InsightFixtures(objectMapper, tokens, consumer, users, groups, handler);
+        InsightFixtures fx = fixtures();
         UUID admin = fx.user(Role.ADMIN);
 
         for (int call = 0; call < 2; call++) {
@@ -63,5 +64,20 @@ class DashboardWithoutRedisIntegrationTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.activeGroups").exists());
         }
+    }
+
+    /** Clearing the dashboard caches after a change must not fail the request (dev-seeder's last step). */
+    @Test
+    void riskRecalculation_redisDown_succeeds() throws Exception {
+        InsightFixtures fx = fixtures();
+        UUID admin = fx.user(Role.ADMIN);
+
+        mockMvc.perform(post("/api/v1/risk/recalculate")
+                        .header(HttpHeaders.AUTHORIZATION, fx.bearer(admin, Role.ADMIN)))
+                .andExpect(status().isOk());
+    }
+
+    private InsightFixtures fixtures() {
+        return new InsightFixtures(objectMapper, tokens, consumer, users, groups, handler);
     }
 }

@@ -51,4 +51,30 @@ class MinioFileStorageContractTest extends FileStorageContractTest {
 
         assertThat(url).contains("video/1.mp4").contains("X-Amz-Signature");
     }
+
+    @Test
+    void presignedGetUrl_withPublicSigner_usesPublicHostAndStillDownloads() throws Exception {
+        byte[] bytes = {4, 5, 6};
+        storage.upload("video/2.mp4", new ByteArrayInputStream(bytes), bytes.length, "video/mp4");
+        MinioClient internal = MinioClient.builder()
+                .endpoint(MINIO.getS3URL())
+                .credentials(MINIO.getUserName(), MINIO.getPassword())
+                .region("us-east-1")
+                .build();
+        // The same server under another name: signing must not need a call to this address.
+        String publicUrl = MINIO.getS3URL().replace("localhost", "127.0.0.1");
+        MinioClient signer = MinioClient.builder()
+                .endpoint(publicUrl)
+                .credentials(MINIO.getUserName(), MINIO.getPassword())
+                .region("us-east-1")
+                .build();
+
+        String url = new MinioFileStorage(internal, signer, "contract-test")
+                .presignedGetUrl("video/2.mp4", Duration.ofMinutes(10));
+
+        assertThat(url).startsWith(publicUrl);
+        try (var in = java.net.URI.create(url).toURL().openStream()) {
+            assertThat(in.readAllBytes()).containsExactly(bytes);
+        }
+    }
 }

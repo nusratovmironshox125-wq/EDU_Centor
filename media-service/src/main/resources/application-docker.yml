@@ -7,6 +7,9 @@ spring:
     password: ${DB_PASSWORD}
   kafka:
     bootstrap-servers: kafka:29092
+  data:
+    redis:
+      host: redis
 
 educentor:
   jwt:
@@ -16,3 +19,5 @@ educentor:
       endpoint: http://minio:9000
       access-key: ${MINIO_ROOT_USER}
       secret-key: ${MINIO_ROOT_PASSWORD}
+      # Signed video links are opened by the browser, which can not resolve "minio".
+      public-endpoint: ${MINIO_PUBLIC_ENDPOINT:http://localhost:9000}

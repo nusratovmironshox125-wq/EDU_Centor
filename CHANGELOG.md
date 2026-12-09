@@ -2,6 +2,17 @@
 
 Format [Keep a Changelog](https://keepachangelog.com/) asosida, versiyalash [SemVer](https://semver.org/) bo'yicha.
 
+## [0.5.0] - 2026-12-09
+
+### Added
+- `media-service`: dars materiallari (yuklash, ro'yxat, yuklab olish, o'chirish), video (fayl yoki YouTube/Vimeo havolasi), 10 daqiqalik imzolangan havola, davom ettirish pozitsiyasi, Redis'da progress buferi va daqiqalik flush, `video_watch_buckets` (daqiqa bo'yicha ko'ruvchilar), video analitikasi.
+- Domen klasslari: `UploadPolicy` (hajm va MIME), `ExternalVideoLink`, `WatchProgress` (90% chegarasi), Spring'siz, unit testlar bilan.
+- `video.watched` (kuniga ko'pi bilan 1 ta) va `video.completed` voqealari outbox orqali.
+- `common-lib`: MinIO imzolangan havolalari uchun ixtiyoriy `public-endpoint` va `region`.
+- `api-gateway`: media-service marshrutlari (academic'dan oldin) va Swagger hujjati.
+- `.env.example`: `MINIO_PUBLIC_ENDPOINT`.
+- ADR 0007.
+
 ## [0.4.0] - 2026-12-09
 
 ### Added

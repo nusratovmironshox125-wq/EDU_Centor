@@ -9,7 +9,6 @@ import io.minio.PutObjectArgs;
 import io.minio.RemoveObjectArgs;
 import io.minio.errors.ErrorResponseException;
 import io.minio.http.Method;
-import lombok.RequiredArgsConstructor;
 
 import java.io.InputStream;
 import java.time.Duration;
@@ -18,7 +17,6 @@ import java.util.Set;
 /**
  * {@link FileStorage} and {@link PresignedUrlProvider} backed by MinIO (S3 compatible).
  */
-@RequiredArgsConstructor
 public class MinioFileStorage implements FileStorage, PresignedUrlProvider {
 
     private static final Set<String> MISSING_OBJECT_CODES = Set.of("NoSuchKey", "NoSuchObject");
@@ -26,7 +24,19 @@ public class MinioFileStorage implements FileStorage, PresignedUrlProvider {
     private static final long AUTO_PART_SIZE = -1;
 
     private final MinioClient client;
+    /** Signs download links; may point to a host the browser can reach (see {@link MinioProperties}). */
+    private final MinioClient signer;
     private final String bucket;
+
+    public MinioFileStorage(MinioClient client, String bucket) {
+        this(client, client, bucket);
+    }
+
+    public MinioFileStorage(MinioClient client, MinioClient signer, String bucket) {
+        this.client = client;
+        this.signer = signer;
+        this.bucket = bucket;
+    }
 
     @Override
     public void upload(String key, InputStream content, long size, String contentType) {
@@ -69,7 +79,7 @@ public class MinioFileStorage implements FileStorage, PresignedUrlProvider {
     @Override
     public String presignedGetUrl(String key, Duration expiry) {
         try {
-            return client.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
+            return signer.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
                     .method(Method.GET)
                     .bucket(bucket)
                     .object(key)

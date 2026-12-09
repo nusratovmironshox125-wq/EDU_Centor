@@ -70,3 +70,12 @@ Kurs o'zgarsa, uning har bir guruhi uchun `group.updated` yuboriladi (yangi vazn
 | `payment-status.changed` | `studentId` | `chargeId` | `{ "chargeId", "studentId", "groupId", "enrollmentId", "period": "YYYY-MM", "status": "FROZEN\|PAID\|OVERDUE\|PARTIAL\|PENDING", "previousStatus": string\|null, "amount", "debt", "overdueDays", "dueDate" }` |
 
 `payment-status.changed` yangi hisob yaratilganda (`previousStatus = null`), to'lov taqsimlanganda, muzlatishda va kunlik qayta hisoblashda holat o'zgarsa yuboriladi.
+
+### `edu.video` (media-service), version 1
+
+| Voqea | Kalit | `aggregateId` | `payload` |
+|---|---|---|---|
+| `video.watched` | `studentId` | `progressId` | `{ "videoId", "groupId", "studentId", "watchedAt": instant, "positionSec": number, "maxWatchedPercent": number }` |
+| `video.completed` | `studentId` | `progressId` | `{ "videoId", "groupId", "studentId", "completedAt": instant }` |
+
+`video.watched` o'quvchi va video bo'yicha kuniga (Toshkent vaqti) ko'pi bilan bitta. `video.completed` o'quvchi videoning 90% ga birinchi marta yetganda bir marta yuboriladi. Ikkalasi ham daqiqalik flush paytida yoziladi.

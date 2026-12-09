@@ -191,6 +191,29 @@ O'qituvchi, o'quvchi va ota-ona ma'lumotlari academic-service'ga `edu.user` voqe
 - Ustoz summalarni ko'rmaydi, faqat holat belgisini ko'radi.
 - Batafsil qarorlar: ADR 0006.
 
+### media-service (5-bosqich)
+
+| Metod | Yo'l | Rol |
+|---|---|---|
+| GET | `/api/v1/groups/{id}/materials` | guruh a'zolari |
+| POST | `/api/v1/groups/{id}/materials` (multipart: `file`, `title`, `lessonId`) | TEACHER (o'z guruhi), ADMIN |
+| GET | `/api/v1/materials/{id}/download` | guruh a'zolari |
+| DELETE | `/api/v1/materials/{id}` | TEACHER (o'z guruhi), ADMIN |
+| GET | `/api/v1/groups/{id}/videos` | guruh a'zolari |
+| POST | `/api/v1/groups/{id}/videos` (multipart fayl yoki JSON `{title, url}` YouTube/Vimeo) | TEACHER (o'z guruhi), ADMIN |
+| GET | `/api/v1/videos/{id}/stream-url` | guruh a'zolari |
+| PUT | `/api/v1/videos/{id}/progress` (`{positionSec, durationSec}`) | STUDENT (faol) |
+| GET | `/api/v1/videos/{id}/analytics` | TEACHER (o'z guruhi), ADMIN |
+| DELETE | `/api/v1/videos/{id}` | TEACHER (o'z guruhi), ADMIN |
+
+- Guruh a'zolari: admin, guruh ustozi, guruhning faol o'quvchilari va ularning ota-onalari. Boshqalar `403` oladi.
+- Hajm chegarasi: material 50 MB, video 500 MB. MIME turi tekshiriladi (NFR-09).
+- `stream-url` yuklangan video uchun 10 daqiqalik imzolangan havola va `resumePositionSec` (qaerdan davom etish) qaytaradi.
+- Pleyer har 10 soniyada `progress` yuboradi. Ma'lumot Redis'da yig'iladi va har daqiqada bazaga yoziladi. 90% ko'rilgan video `completed` bo'ladi.
+- Analitika: ko'rganlar soni, tugatganlar, har daqiqa nechta o'quvchi ko'rgani (tashlab ketish grafigi) va har o'quvchining progressi.
+- Docker'da ishlaganda brauzer ochadigan havola manzili: `.env` dagi `MINIO_PUBLIC_ENDPOINT`.
+- Batafsil qarorlar: ADR 0007.
+
 ## Xavfsizlik
 
 Baza logini va paroli, JWT secret va Telegram token faqat `.env` faylida saqlanadi. `.env` repozitoriyaga qo'shilmaydi, namunasi — `.env.example`.

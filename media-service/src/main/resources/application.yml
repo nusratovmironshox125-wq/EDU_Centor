@@ -17,6 +17,11 @@ spring:
         # Let a running outbox relay finish before the database pool closes.
         await-termination: true
         await-termination-period: 10s
+  servlet:
+    multipart:
+      # Videos are the largest uploads (NFR-09); smaller limits are checked per kind in UploadPolicy.
+      max-file-size: 500MB
+      max-request-size: 501MB
   datasource:
     hikari:
       # Own schema in the shared edu_Center database (ADR 0004).
@@ -54,6 +59,41 @@ educentor:
   storage:
     minio:
       bucket: media
+  replica:
+    users: true
+    groups: true
+  media:
+    zone: Asia/Tashkent
+    max-material-size: 50MB
+    max-video-size: 500MB
+    stream-url-ttl: 10m
+    progress-flush-delay: 1m
+    progress-flush-enabled: true
+    completion-percent: 90
+    material-content-types:
+      - application/pdf
+      - application/msword
+      - application/vnd.openxmlformats-officedocument.wordprocessingml.document
+      - application/vnd.ms-powerpoint
+      - application/vnd.openxmlformats-officedocument.presentationml.presentation
+      - application/vnd.ms-excel
+      - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+      - application/zip
+      - text/plain
+      - image/png
+      - image/jpeg
+    video-content-types:
+      - video/mp4
+      - video/webm
+      - video/quicktime
+    external-video-hosts:
+      - youtube.com
+      - www.youtube.com
+      - m.youtube.com
+      - youtu.be
+      - vimeo.com
+      - www.vimeo.com
+      - player.vimeo.com
 
 management:
   endpoints:

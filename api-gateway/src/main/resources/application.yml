@@ -65,6 +65,19 @@ spring:
                     redis-rate-limiter.replenishRate: 5
                     redis-rate-limiter.burstCapacity: 300
                     redis-rate-limiter.requestedTokens: 3
+            # --- media-service (before academic: more specific /groups/* paths) ----------------
+            - id: media
+              uri: ${educentor.services.media}
+              order: 5
+              predicates:
+                - Path=/api/v1/groups/*/materials,/api/v1/groups/*/videos,/api/v1/materials/**,/api/v1/videos/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@userKeyResolver}"
+                    redis-rate-limiter.replenishRate: 5
+                    redis-rate-limiter.burstCapacity: 300
+                    redis-rate-limiter.requestedTokens: 3
             # --- academic-service -----------------------------------------------------------
             - id: academic
               uri: ${educentor.services.academic}
@@ -110,6 +123,12 @@ spring:
                 - Path=/v3/api-docs/billing
               filters:
                 - SetPath=/v3/api-docs
+            - id: docs-media
+              uri: ${educentor.services.media}
+              predicates:
+                - Path=/v3/api-docs/media
+              filters:
+                - SetPath=/v3/api-docs
             - id: docs-academic
               uri: ${educentor.services.academic}
               predicates:
@@ -139,6 +158,8 @@ springdoc:
         url: /v3/api-docs/learning
       - name: billing
         url: /v3/api-docs/billing
+      - name: media
+        url: /v3/api-docs/media
 
 management:
   endpoints:

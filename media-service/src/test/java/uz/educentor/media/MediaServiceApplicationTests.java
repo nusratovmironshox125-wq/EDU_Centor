@@ -4,12 +4,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import uz.educentor.common.messaging.EventPublisher;
-import uz.educentor.common.test.ServiceIntegrationTest;
+import uz.educentor.media.support.MediaIntegrationTest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ServiceIntegrationTest
-class MediaServiceApplicationTests {
+class MediaServiceApplicationTests extends MediaIntegrationTest {
 
     @Autowired
     private ApplicationContext context;

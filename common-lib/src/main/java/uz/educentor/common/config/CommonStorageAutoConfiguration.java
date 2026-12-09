@@ -25,12 +25,22 @@ public class CommonStorageAutoConfiguration {
         return MinioClient.builder()
                 .endpoint(properties.endpoint())
                 .credentials(properties.accessKey(), properties.secretKey())
+                .region(properties.regionOrDefault())
                 .build();
     }
 
     @Bean
     @ConditionalOnMissingBean
     public MinioFileStorage minioFileStorage(MinioClient client, MinioProperties properties) {
-        return new MinioFileStorage(client, properties.bucket());
+        if (!properties.hasPublicEndpoint()) {
+            return new MinioFileStorage(client, properties.bucket());
+        }
+        // Signing is offline (the region is fixed), so this client never has to reach the public address.
+        MinioClient signer = MinioClient.builder()
+                .endpoint(properties.publicEndpoint())
+                .credentials(properties.accessKey(), properties.secretKey())
+                .region(properties.regionOrDefault())
+                .build();
+        return new MinioFileStorage(client, signer, properties.bucket());
     }
 }

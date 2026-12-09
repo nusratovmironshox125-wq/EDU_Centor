@@ -1,0 +1,18 @@
+# Inside docker compose: every value comes from .env, no fallbacks.
+spring:
+  datasource:
+    # The database runs on the host computer, not in Docker.
+    url: jdbc:postgresql://${DB_HOST:host.docker.internal}:${DB_PORT:5432}/${DB_NAME:edu_Center}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  kafka:
+    bootstrap-servers: kafka:29092
+
+educentor:
+  jwt:
+    secret: ${JWT_SECRET}
+  storage:
+    minio:
+      endpoint: http://minio:9000
+      access-key: ${MINIO_ROOT_USER}
+      secret-key: ${MINIO_ROOT_PASSWORD}

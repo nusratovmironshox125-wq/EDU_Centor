@@ -1,0 +1,73 @@
+server:
+  port: 8082
+  shutdown: graceful
+
+spring:
+  application:
+    name: academic-service
+  autoconfigure:
+    # Users come from JWT only; no in-memory user with a generated password.
+    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+  threads:
+    virtual:
+      enabled: true
+  task:
+    scheduling:
+      shutdown:
+        # Let a running outbox relay finish before the database pool closes.
+        await-termination: true
+        await-termination-period: 10s
+  datasource:
+    hikari:
+      # Own schema in the shared edu_Center database (ADR 0004).
+      schema: academic
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: academic
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    schemas: academic
+    default-schema: academic
+  kafka:
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+    consumer:
+      group-id: academic-service
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+
+educentor:
+  jwt:
+    issuer: edu-centor
+    access-token-ttl: 15m
+    refresh-token-ttl: 7d
+    secret: ${JWT_SECRET:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name},%X{correlationId:-}]"

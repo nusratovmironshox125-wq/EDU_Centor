@@ -5,6 +5,10 @@ spring:
     url: jdbc:postgresql://${DB_HOST:host.docker.internal}:${DB_PORT:5432}/${DB_NAME:edu_Center}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+  mail:
+    # MailHog in development: every email is caught at http://localhost:8025
+    host: mailhog
+    port: ${MAIL_PORT:1025}
   kafka:
     bootstrap-servers: kafka:29092
 

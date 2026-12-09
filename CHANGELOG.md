@@ -2,6 +2,17 @@
 
 Format [Keep a Changelog](https://keepachangelog.com/) asosida, versiyalash [SemVer](https://semver.org/) bo'yicha.
 
+## [0.7.0] - 2026-12-09
+
+### Added
+- `notification-service`: ilova ichidagi xabarlar (ro'yxat, o'qilmaganlar soni, o'qildi belgisi), Telegram bot bilan bog'lash (bir martalik kod, webhook secret token bilan), email (MailHog dev'da).
+- 6 ta `EventReaction`: darsga kelmaslik, yangi vazifa, qarz eslatmasi, to'lov tasdig'i, xavf radari qizil, haftalik hisobot. Matnlar o'zbek tilida.
+- `NotificationSender` (ilova, Telegram, email) va `SenderRegistry`; foydalanuvchiga yetib bo'lmaydigan kanal tashlab ketiladi; yuborish `@Async`, natija `SENT`/`SKIPPED`/`FAILED`.
+- Telegram token yoki pochta serveri bo'lmasa xabar logga yoziladi, servis to'xtamaydi.
+- `api-gateway`: notification-service marshrutlari, `/api/v1/telegram/webhook` tokensiz, Swagger hujjati.
+- `.env.example`: `TELEGRAM_BOT_USERNAME`.
+- ADR 0009.
+
 ## [0.6.0] - 2026-12-09
 
 ### Added

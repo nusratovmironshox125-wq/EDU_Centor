@@ -24,8 +24,8 @@ Kafka kaliti: `studentId` yoki `aggregateId`. Qayta ishlab bo'lmagan xabarlar `<
 | Topic | Voqea | Yuboradi | Tinglaydi |
 |---|---|---|---|
 | `edu.user` | `user.created`, `user.updated`, `parent.linked`, `parent.unlinked` | auth | barcha servislar |
-| `edu.group` | `group.created`, `group.updated` | academic | learning, media, billing, insight |
-| `edu.enrollment` | `enrollment.created`, `enrollment.status-changed` | academic | learning, media, billing, insight |
+| `edu.group` | `group.created`, `group.updated` | academic | learning, media, billing, insight, notification |
+| `edu.enrollment` | `enrollment.created`, `enrollment.status-changed` | academic | learning, media, billing, insight, notification |
 | `edu.attendance` | `attendance.marked` | academic | insight, notification |
 | `edu.learning` | `assignment.created`, `submission.created`, `grade.assigned` | learning | insight, notification |
 | `edu.billing` | `payment.received`, `payment-status.changed` | billing | insight, notification |

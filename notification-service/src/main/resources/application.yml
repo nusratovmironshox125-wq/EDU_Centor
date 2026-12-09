@@ -51,6 +51,28 @@ educentor:
     access-token-ttl: 15m
     refresh-token-ttl: 7d
     secret: ${JWT_SECRET:}
+  security:
+    # Telegram calls the webhook without a JWT; it is checked with the secret token header instead.
+    public-paths:
+      - /api/v1/telegram/webhook
+  replica:
+    users: true
+    groups: true
+  notification:
+    zone: Asia/Tashkent
+    link-code-ttl: 15m
+    executor:
+      core-size: 4
+      max-size: 8
+      queue-capacity: 500
+    telegram:
+      # Empty token: messages are only written to the log (the service still works).
+      bot-token: ${TELEGRAM_BOT_TOKEN:}
+      bot-username: ${TELEGRAM_BOT_USERNAME:}
+      webhook-secret: ${TELEGRAM_WEBHOOK_SECRET:}
+      api-url: https://api.telegram.org
+    email:
+      from: ${MAIL_FROM:no-reply@educentor.local}
 
 management:
   endpoints:

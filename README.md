@@ -236,6 +236,31 @@ O'qituvchi, o'quvchi va ota-ona ma'lumotlari academic-service'ga `edu.user` voqe
 - Ustoz to'lov summalarini ko'rmaydi, faqat holat belgisini ko'radi (BR-15).
 - Batafsil qarorlar: ADR 0008.
 
+### notification-service (7-bosqich)
+
+| Metod | Yo'l | Rol |
+|---|---|---|
+| GET | `/api/v1/notifications` (`unread`, `page`, `size`) | barcha (o'z xabarlari) |
+| GET | `/api/v1/notifications/unread-count` | barcha |
+| PATCH | `/api/v1/notifications/{id}/read` | barcha (faqat o'ziniki, aks holda 404) |
+| POST | `/api/v1/telegram/link-code` | PARENT |
+| POST | `/api/v1/telegram/webhook` (sarlavha `X-Telegram-Bot-Api-Secret-Token`) | Telegram (tokensiz) |
+
+| Voqea | Kimga | Kanallar |
+|---|---|---|
+| Darsga kelmadi (`attendance.marked`, `ABSENT`) | ota-ona | Telegram, ilova |
+| Yangi vazifa (`assignment.created`) | guruhdagi faol o'quvchilar | ilova, email |
+| Qarz muddati o'tdi (`payment-status.changed` → `OVERDUE`) | ota-ona; o'quvchi | Telegram, email, ilova; ilova |
+| To'lov qabul qilindi (`payment.received`) | ota-ona; o'quvchi | Telegram, email, ilova; ilova |
+| Xavf radari qizil (`risk.level-changed` → `RED`) | ustoz; ota-ona | ilova, email; Telegram, ilova |
+| Haftalik hisobot (`weekly-report.ready`) | ota-ona | Telegram, email, ilova |
+
+- Telegram'ni ulash: ota-ona ilovada kod oladi (15 daqiqa amal qiladi) va botga `/start KOD` yuboradi (yoki `https://t.me/<bot>?start=KOD` havolasini ochadi). Bitta chat bitta foydalanuvchiga tegishli.
+- Webhook'ni yoqish: `.env` da `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` va `TELEGRAM_WEBHOOK_SECRET` ni to'ldiring, keyin Telegram'da `setWebhook` ni `url=https://<domen>/api/v1/telegram/webhook` va `secret_token=<TELEGRAM_WEBHOOK_SECRET>` bilan chaqiring. Secret bo'sh bo'lsa webhook 403 qaytaradi.
+- Token bo'lmasa servis ishlayveradi: Telegram xabarlari faqat logga yoziladi (holat `SKIPPED`). Email ham shunday: dev'da MailHog (`localhost:1025`, veb `localhost:8025`) ushlaydi, pochta serveri bo'lmasa xabar logga yoziladi.
+- Yuborish asinxron (`notificationExecutor`), natija har xabarda saqlanadi: `SENT`, `SKIPPED` yoki `FAILED` (xato matni bilan). Bir voqea ikki marta kelsa xabar bir marta ketadi.
+- Batafsil qarorlar: ADR 0009.
+
 ## Xavfsizlik
 
 Baza logini va paroli, JWT secret va Telegram token faqat `.env` faylida saqlanadi. `.env` repozitoriyaga qo'shilmaydi, namunasi — `.env.example`.

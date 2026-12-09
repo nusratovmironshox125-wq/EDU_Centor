@@ -1,0 +1,6 @@
+uz.educentor.common.config.CommonCoreAutoConfiguration
+uz.educentor.common.config.CommonWebAutoConfiguration
+uz.educentor.common.config.CommonSecurityAutoConfiguration
+uz.educentor.common.config.CommonPersistenceAutoConfiguration
+uz.educentor.common.config.CommonMessagingAutoConfiguration
+uz.educentor.common.config.CommonStorageAutoConfiguration

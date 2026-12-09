@@ -8,9 +8,10 @@ spring:
   data:
     redis:
       host: redis
-  kafka:
-    bootstrap-servers: kafka:29092
 
 educentor:
+  events:
+    # Services reach each other by container name (outbox relay, ADR 0012).
+    url-template: "http://{service}:{port}"
   jwt:
     secret: ${JWT_SECRET}

@@ -1,6 +1,6 @@
 # EDU_Centor — AI agent uchun texnik topshiriq (TZ)
 
-Versiya: 1.1 · Sana: 2026-12-09 (1.1: bitta baza, servislar bo'yicha schema — ADR 0004)
+Versiya: 1.2 · Sana: 2026-12-09 (1.1: bitta baza, servislar bo'yicha schema — ADR 0004; 1.2: Kafka o'rniga PostgreSQL outbox + OpenFeign — ADR 0012)
 Loyiha nomi: **EDU_Centor** · Joylashuv: `D:\PROJECT\EDU_Centor` · IDE: IntelliJ IDEA · Repozitoriya: GitHub (`EDU_Centor`, ochiq)
 
 Bu hujjat AI agent (Claude Code) uchun yozilgan. Agent loyihani shu TZ asosida noldan quradi, bosqichma-bosqich GitHub'ga joylaydi. TZ SDLC bosqichlari bo'yicha tuzilgan:
@@ -147,7 +147,7 @@ Ballar yig'indisi 100 bilan cheklanadi. Darajalar: 0–29 `GREEN`, 30–59 `YELL
 | NFR-05 | Ro'yxat endpointlari `Pageable` (page, size, sort) va kamida 2–3 filtr parametrini qo'llab-quvvatlaydi |
 | NFR-06 | Swagger (springdoc-openapi): hamma endpoint hujjatlangan, gateway'da bitta umumiy UI va JWT Authorize |
 | NFR-07 | Bitta PostgreSQL bazasi (`edu_Center`), har servisning o'z schema'si, Flyway migratsiyalari, `ddl-auto=validate`, audit maydonlari |
-| NFR-08 | Servislar orasidagi asosiy aloqa Kafka orqali: outbox va idempotent consumer. Sinxron chaqiruv faqat zarur joyda: OpenFeign + Resilience4j |
+| NFR-08 | Servislar orasidagi asosiy aloqa voqealar orqali: PostgreSQL outbox (`outbox_events` + `outbox_deliveries`), relay ularni OpenFeign bilan qabul qiluvchining ichki endpointiga yetkazadi (qayta urinish backoff bilan), qabul qiluvchida idempotent consumer. Message broker (Kafka) ishlatilmaydi (ADR 0012) |
 | NFR-09 | Fayllar MinIO'da. Hajm chegaralari: topshirish 20 MB, material 50 MB, video 500 MB. MIME turi tekshiriladi |
 | NFR-10 | Kuzatuv: Actuator health, OpenTelemetry + Zipkin, loglarda `correlationId` |
 | NFR-11 | Testlar: unit (JUnit 5, Mockito) va integratsion (Testcontainers). Service va domain qatlamlarida qamrov ≥70% (JaCoCo) |
@@ -170,7 +170,7 @@ Frontend (React)        Telegram (ota-ona)
   :8081    :8082       :8083        :8084    :8085     :8086     :8087
   ── PostgreSQL (kompyuterda) · baza edu_Center · schema: auth, academic, learning, media, billing, insight, notification
                  |
-       Kafka (voqealar) · Redis · MinIO · Zipkin
+       Outbox → OpenFeign (voqealar) · Redis · MinIO · Zipkin
 ```
 
 | Modul | Port | Schema | Vazifasi |
@@ -187,7 +187,7 @@ Frontend (React)        Telegram (ota-ona)
 
 Ma'lumotlar bazasi: foydalanuvchi kompyuteridagi PostgreSQL (`localhost:5432`), bitta `edu_Center` bazasi, har servis uchun alohida schema (ADR 0004). Ulanish ma'lumotlari faqat `.env` da (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD`). Docker ichidagi servislar bazaga `DB_HOST=host.docker.internal` orqali ulanadi.
 
-Infratuzilma (Docker Compose): Redis 6379, Kafka 9092 (KRaft rejimi, Zookeeper'siz), Kafka UI 8090, MinIO 9000/9001, Zipkin 9411, MailHog 8025 (dev uchun email).
+Infratuzilma (Docker Compose): Redis 6379, MinIO 9000/9001, Zipkin 9411, MailHog 8025 (dev uchun email). Message broker yo'q: voqealar servislar orasida HTTP orqali yetkaziladi (ADR 0012).
 
 ### 3.2 Servislar aloqasi va voqealar
 
@@ -195,10 +195,10 @@ Infratuzilma (Docker Compose): Redis 6379, Kafka 9092 (KRaft rejimi, Zookeeper's
 
 - Servis faqat o'z schema'siga yozadi va boshqa servis schema'siga murojaat qilmaydi. Schema'lar orasida foreign key yo'q, bog'lanish faqat UUID orqali.
 - Boshqa servisga tegishli ma'lumot kerak bo'lsa, voqealardan olingan **lokal nusxa** (replica jadvali) o'qiladi.
-- **Outbox:** voqea biznes yozuvi bilan bitta tranzaksiyada `outbox_events` jadvaliga yoziladi. `OutboxRelay` (`@Scheduled`, 1 soniya) uni Kafka'ga yuboradi va `published_at` ni belgilaydi.
+- **Outbox:** voqea biznes yozuvi bilan bitta tranzaksiyada `outbox_events` jadvaliga yoziladi. Shu tranzaksiyada voqeani oladigan har servis uchun `outbox_deliveries` qatori yoziladi. `OutboxRelay` (`@Scheduled`, 1 soniya) PENDING qatorlarni OpenFeign orqali qabul qiluvchining `POST /internal/events` endpointiga yuboradi va SENT deb belgilaydi.
 - **Idempotent consumer:** `processed_events(event_id PK)` jadvali voqeani qayta ishlash bilan bitta tranzaksiyada yoziladi. Takroriy voqea o'tkazib yuboriladi.
-- **Xatolik:** 3 marta qayta urinish (exponential backoff), so'ng `<topic>.DLT`.
-- Kafka kaliti `studentId` yoki `aggregateId`, shunda bitta o'quvchi voqealarining tartibi saqlanadi.
+- **Xatolik:** qayta urinish backoff bilan (1 s, 5 s, 30 s, 2 daqiqa, 5 daqiqa ...). Qabul qiluvchi o'chiq bo'lsa voqea kutadi va yo'qolmaydi; voqeani qayta ishlab bo'lmasa (400/422) yoki handler 8 marta xato bersa, qator FAILED bo'ladi (DLT o'rnida).
+- Har qabul qiluvchi voqealarni yozilgan tartibda oladi, shuning uchun bitta o'quvchi voqealarining tartibi saqlanadi.
 
 **Voqea konverti (`EventEnvelope`):** `eventId (UUID)`, `eventType`, `version`, `occurredAt`, `producer`, `aggregateId`, `payload`.
 
@@ -237,7 +237,7 @@ Har voqeaning `payload` maydonlari `docs/events.md` faylida yoziladi. Bu hujjat 
 ```
 uz.educentor.academic
 ├── AcademicServiceApplication.java
-├── config/              SecurityConfig, OpenApiConfig, KafkaConfig, RedisConfig, ClockConfig
+├── config/              SecurityConfig, OpenApiConfig, RedisConfig, ClockConfig
 ├── group/
 │   ├── controller/      GroupController
 │   ├── dto/             GroupCreateRequest, GroupUpdateRequest, GroupResponse   (Java record)
@@ -533,7 +533,7 @@ Har bosqich oxirida 0-bo'limdagi tsikl bajariladi.
 
 - Barcha voqealar consumer'lari, agregat jadvallar, 4 ta dashboard, hisobotlar, `RiskRule` implementatsiyalari va `RiskScoreCalculator`, haftalik scheduler, `risk.level-changed`, WebSocket (STOMP), Redis keshi.
 
-*DoD:* bir voqea ikki marta kelganda agregat buzilmasligi testi. Har `RiskRule` uchun unit test. Davomat belgilangach dashboard bir necha soniyada yangilanadi (Testcontainers + Kafka bilan integratsion test).
+*DoD:* bir voqea ikki marta kelganda agregat buzilmasligi testi. Har `RiskRule` uchun unit test. Davomat belgilangach dashboard bir necha soniyada yangilanadi (Testcontainers + ichki voqea endpointi orqali integratsion test).
 
 **7-bosqich. notification-service (`v0.7.0`)** — FR-22
 
@@ -565,7 +565,7 @@ Har bosqich oxirida 0-bo'limdagi tsikl bajariladi.
 |---|---|---|
 | Unit | JUnit 5, Mockito, AssertJ | `*Calculator`, `*Resolver`, `GradingScheme`, `RiskRule`, service mantig'i (`Clock.fixed` bilan) |
 | Contract | parametrlangan testlar | barcha `GradingScheme` va `FileStorage` implementatsiyalari bir xil shartnomaga amal qilishi (LSP) |
-| Integratsion | Spring Boot Test, Testcontainers (PostgreSQL, Kafka, Redis, MinIO) | repository'lar, migratsiyalar, controller'lar (MockMvc), outbox → Kafka → consumer zanjiri |
+| Integratsion | Spring Boot Test, Testcontainers (PostgreSQL, Redis, MinIO) | repository'lar, migratsiyalar, controller'lar (MockMvc), outbox → relay → `/internal/events` → consumer zanjiri |
 | Parallellik | `ExecutorService` + `CountDownLatch` | guruh sig'imi (BR-01), to'lov idempotentligi (BR-06) |
 | Xavfsizlik | MockMvc + `@WithMockUser` yoki haqiqiy JWT | har rol va egalik qoidasi uchun 401 va 403 |
 | Qabul (E2E) | 11.1-senariy bo'yicha qo'lda tekshiruv | butun tizim Docker Compose'da |
@@ -577,7 +577,7 @@ Test nomlash: `methodName_condition_expectedResult`. Har bosqich DoD'idagi testl
 ## 6. Joylashtirish (SDLC: Deployment)
 
 - **Ma'lumotlar bazasi:** kompyuterdagi PostgreSQL, `edu_Center` bazasi, servislar bo'yicha schema'lar (ADR 0004). Ulanish ma'lumotlari faqat `.env` da. Integratsion testlar haqiqiy bazaga tegmaydi, Testcontainers PostgreSQL'da ishlaydi.
-- **Lokal ishlab chiqish:** `docker compose up -d redis kafka minio zipkin mailhog`, servislar IntelliJ'dan `.run/` konfiguratsiyalari orqali (`dev` profili) ishga tushadi.
+- **Lokal ishlab chiqish:** `docker compose up -d redis minio zipkin mailhog`, servislar IntelliJ'dan `.run/` konfiguratsiyalari orqali (`dev` profili) ishga tushadi.
 - **To'liq ishga tushirish:** `copy .env.example .env` (DB_* qiymatlarini to'ldirish) → `docker compose up -d --build` → Swagger: `http://localhost:8080/swagger-ui.html`, frontend: `http://localhost:3000`.
 - Healthcheck'lar va `depends_on: condition: service_healthy` sozlanadi.
 - **CI:** har push va PR da `./mvnw -B verify` ishga tushadi. 9-bosqichdan keyin frontend uchun `npm ci && npm run build` ham qo'shiladi.
@@ -591,7 +591,7 @@ Test nomlash: `methodName_condition_expectedResult`. Har bosqich DoD'idagi testl
 - `CHANGELOG.md`: har versiya uchun Added, Changed, Fixed bo'limlari.
 - `docs/adr/`: har muhim qaror uchun ADR (kontekst, qaror, oqibatlar).
 - `docs/events.md`: voqealar shartnomasi. Voqea o'zgarsa, `version` maydoni oshiriladi.
-- Kuzatuv: `/actuator/health` va `/actuator/info`, Zipkin, Kafka UI, strukturali loglar.
+- Kuzatuv: `/actuator/health` va `/actuator/info`, Zipkin, `outbox_deliveries` jadvali (PENDING/FAILED), strukturali loglar.
 - Yangi baholash sxemasi, xavf qoidasi yoki bildirishnoma kanali mavjud kodni o'zgartirmasdan, yangi klass sifatida qo'shiladi (OCP).
 
 ---

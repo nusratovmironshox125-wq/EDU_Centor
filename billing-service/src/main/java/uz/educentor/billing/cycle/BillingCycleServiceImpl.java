@@ -76,7 +76,7 @@ public class BillingCycleServiceImpl implements BillingCycleService {
     }
 
     /**
-     * Runs inside the Kafka consumer transaction that changed the replica.
+     * Runs inside the event consumer transaction that changed the replica.
      */
     @EventListener
     public void onEnrollmentChanged(EnrollmentReplicaChanged event) {

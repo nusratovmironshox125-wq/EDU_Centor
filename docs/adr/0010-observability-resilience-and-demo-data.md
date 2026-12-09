@@ -1,6 +1,6 @@
 # ADR 0010: Kuzatuv, barqarorlik, Docker va demo ma'lumotlar
 
-- Holat: qabul qilingan
+- Holat: qabul qilingan; Kafka'ga oid qismlar (trace Kafka sarlavhasi orqali, DLT, "OpenFeign qo'shilmadi") [ADR 0012](0012-outbox-delivery-over-openfeign.md) bilan o'zgargan: endi `traceparent` relay'ning HTTP so'roviga qo'yiladi, DLT o'rnida `outbox_deliveries.status = FAILED`
 - Sana: 2026-12-09
 
 ## Kontekst

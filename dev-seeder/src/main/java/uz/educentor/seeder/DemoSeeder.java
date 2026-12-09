@@ -122,7 +122,7 @@ public class DemoSeeder implements ApplicationRunner {
         String courseId = api.post(url.academic() + "/api/v1/courses", admin, Map.of("subjectId", subjectId,
                 "name", track.course(), "gradingSchemeId", track.schemeId(), "weights", track.weights(),
                 "monthlyPrice", track.monthlyPrice())).get("id").asText();
-        // The teacher reaches academic-service through Kafka (edu.user).
+        // The teacher reaches academic-service through an edu.user event.
         String groupId = api.eventually(HttpMethod.POST, url.academic() + "/api/v1/groups", admin, Map.of(
                 "courseId", courseId, "teacherId", id(track.teacher()), "name", track.group(), "room", track.room(),
                 "capacity", track.capacity(), "status", "ACTIVE")).get("id").asText();
@@ -247,7 +247,7 @@ public class DemoSeeder implements ApplicationRunner {
         log.info("Billing: charges for {} and {}, payments and statuses", plan.pastPeriods(), current);
     }
 
-    /** Enrollments reach billing-service through Kafka; wait until every student has this month's charge. */
+    /** Enrollments reach billing-service as events; wait until every student has this month's charge. */
     private void awaitCharges(String admin, String groupId, YearMonth period, int students) {
         Instant until = Instant.now().plus(props.patience());
         while (api.get(url.billing() + "/api/v1/payments/status?groupId=" + groupId + "&period=" + period, admin)
@@ -260,7 +260,7 @@ public class DemoSeeder implements ApplicationRunner {
     }
 
     private void risk(String admin) {
-        // Attendance, grades and payment statuses reach insight-service through Kafka first.
+        // Attendance, grades and payment statuses reach insight-service as events first.
         Api.sleep(EVENTS_SETTLE);
         api.eventually(HttpMethod.POST, url.insight() + "/api/v1/risk/recalculate", admin, null);
         log.info("Risk radar recalculated");

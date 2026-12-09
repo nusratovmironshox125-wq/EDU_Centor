@@ -1,7 +1,8 @@
 package uz.educentor.common.messaging;
 
 /**
- * Kafka topic names shared by all services.
+ * Event topics shared by all services. A topic groups related event types; {@link EventRoutes} says which
+ * services receive each topic.
  */
 public final class Topics {
 
@@ -13,8 +14,6 @@ public final class Topics {
     public static final String BILLING = "edu.billing";
     public static final String VIDEO = "edu.video";
     public static final String INSIGHT = "edu.insight";
-
-    public static final String DEAD_LETTER_SUFFIX = ".DLT";
 
     private Topics() {
     }

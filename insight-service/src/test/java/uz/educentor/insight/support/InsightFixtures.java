@@ -20,7 +20,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * Builds the events other services publish and delivers them the way the Kafka listeners do.
+ * Builds the events other services publish and hands them to the handlers the way the internal event endpoint does.
  */
 public class InsightFixtures {
 

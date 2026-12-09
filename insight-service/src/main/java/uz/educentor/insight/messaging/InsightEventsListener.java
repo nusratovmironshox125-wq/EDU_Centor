@@ -1,27 +1,30 @@
 package uz.educentor.insight.messaging;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
-import uz.educentor.common.messaging.EventEnvelopeReader;
-import uz.educentor.common.messaging.IdempotentConsumer;
+import uz.educentor.common.messaging.EventEnvelope;
+import uz.educentor.common.messaging.EventSubscriber;
 import uz.educentor.common.messaging.Topics;
 
+import java.util.Set;
+
 /**
- * Consumes the topics insight-service builds its aggregates from. Users, groups and enrollments come through
- * the common replica listeners.
+ * Receives the topics insight-service builds its aggregates from. Users, groups and enrollments come through
+ * the common replica subscribers.
  */
 @Component
 @RequiredArgsConstructor
-public class InsightEventsListener {
+public class InsightEventsListener implements EventSubscriber {
 
-    private final EventEnvelopeReader reader;
-    private final IdempotentConsumer idempotentConsumer;
     private final InsightEventHandler handler;
 
-    @KafkaListener(topics = {Topics.ATTENDANCE, Topics.LEARNING, Topics.BILLING, Topics.VIDEO},
-            groupId = "${spring.application.name}")
-    public void onMessage(String message) {
-        idempotentConsumer.process(reader.read(message), handler::handle);
+    @Override
+    public Set<String> topics() {
+        return Set.of(Topics.ATTENDANCE, Topics.LEARNING, Topics.BILLING, Topics.VIDEO);
+    }
+
+    @Override
+    public void handle(EventEnvelope envelope) {
+        handler.handle(envelope);
     }
 }

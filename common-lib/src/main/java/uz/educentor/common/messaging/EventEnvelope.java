@@ -6,7 +6,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Wire format of every Kafka message. Payload fields per event type are documented in {@code docs/events.md}.
+ * Wire format of every event (the body of {@code POST /internal/events}). Payload fields per event type are documented in {@code docs/events.md}.
  */
 public record EventEnvelope(
         UUID eventId,

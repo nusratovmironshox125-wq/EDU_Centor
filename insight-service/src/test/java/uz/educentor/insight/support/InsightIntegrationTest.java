@@ -23,7 +23,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 
 /**
- * PostgreSQL and Redis containers, events delivered directly (no Kafka), the weekly scheduler off and a movable
+ * PostgreSQL and Redis containers, events handed to the handlers directly (no HTTP), the weekly scheduler off and a movable
  * clock. "Today" is Monday 2026-10-12, 10:00 in Tashkent.
  */
 @ServiceIntegrationTest

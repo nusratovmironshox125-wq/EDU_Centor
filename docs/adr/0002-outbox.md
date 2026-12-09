@@ -1,6 +1,6 @@
 # ADR 0002: Transactional outbox va idempotent consumer
 
-- Holat: qabul qilingan
+- Holat: qabul qilingan; Kafka qismi [ADR 0012](0012-outbox-delivery-over-openfeign.md) bilan almashtirilgan (outbox va idempotent consumer o'z kuchida)
 - Sana: 2026-12-09
 
 ## Kontekst

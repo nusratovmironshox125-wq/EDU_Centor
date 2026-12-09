@@ -6,8 +6,8 @@ import java.util.UUID;
 /**
  * What a service wants to publish.
  *
- * @param topic       Kafka topic, see {@link Topics}
- * @param key         partition key: {@code studentId} or {@code aggregateId}, keeps per-key ordering
+ * @param topic       see {@link Topics}; {@link EventRoutes} decides which services receive it
+ * @param key         {@code studentId} or {@code aggregateId}; stored for searching the outbox
  * @param eventType   for example {@code user.created}
  * @param version     payload schema version
  * @param aggregateId id of the changed aggregate

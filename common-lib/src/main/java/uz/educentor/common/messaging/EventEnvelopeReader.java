@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Turns a Kafka record value into an {@link EventEnvelope} and its payload into a typed record.
+ * Turns a received request body into an {@link EventEnvelope} and its payload into a typed record.
  */
 @RequiredArgsConstructor
 public class EventEnvelopeReader {

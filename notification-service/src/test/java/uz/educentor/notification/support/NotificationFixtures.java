@@ -22,7 +22,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * Builds the events other services publish and delivers them the way the Kafka listener does.
+ * Builds the events other services publish and hands them to the router the way the internal event endpoint does.
  */
 public class NotificationFixtures {
 

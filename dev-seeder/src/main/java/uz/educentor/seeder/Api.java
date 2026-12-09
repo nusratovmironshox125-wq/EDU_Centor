@@ -17,7 +17,7 @@ import java.util.Map;
 
 /**
  * Small REST helper: unwraps {@code ApiResponse.data}, retries busy or starting services, and can keep retrying
- * a call whose data has not reached the service through Kafka yet.
+ * a call whose data has not reached the service as an event yet.
  */
 @Slf4j
 public class Api {
@@ -55,7 +55,7 @@ public class Api {
     }
 
     /**
-     * For calls that need data another service sends through Kafka (a user that academic-service has not seen
+     * For calls that need data another service sends as an event (a user that academic-service has not seen
      * yet, an enrollment that learning-service does not know yet): retries 4xx answers until {@code patience}.
      */
     public JsonNode eventually(HttpMethod method, String url, String token, Object body) {

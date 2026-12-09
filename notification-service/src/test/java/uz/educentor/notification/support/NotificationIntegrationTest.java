@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * PostgreSQL container, events delivered directly (no Kafka) and a movable clock. The webhook secret below is a
+ * PostgreSQL container, events handed to the router directly (no HTTP) and a movable clock. The webhook secret below is a
  * test value only.
  */
 @ServiceIntegrationTest

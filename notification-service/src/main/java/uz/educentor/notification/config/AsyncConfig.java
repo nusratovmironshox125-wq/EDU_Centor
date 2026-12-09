@@ -14,8 +14,8 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.ThreadPoolExecutor;
 
 /**
- * Every {@code NotificationSender} runs on this pool, so a slow Telegram or mail server never holds a Kafka
- * consumer. When the queue is full the caller thread sends (back pressure instead of lost messages).
+ * Every {@code NotificationSender} runs on this pool, so a slow Telegram or mail server never holds an
+ * incoming event delivery. When the queue is full the caller thread sends (back pressure instead of lost messages).
  */
 @Slf4j
 @Configuration

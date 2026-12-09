@@ -22,7 +22,8 @@ import java.lang.annotation.Target;
 @Import(PostgresTestcontainersConfiguration.class)
 @TestPropertySource(properties = {
         "educentor.jwt.secret=" + TestJwt.SECRET,
-        "educentor.outbox.relay-enabled=false"
+        "educentor.outbox.relay-enabled=false",
+        "spring.kafka.listener.auto-startup=false"
 })
 public @interface ServiceIntegrationTest {
 }

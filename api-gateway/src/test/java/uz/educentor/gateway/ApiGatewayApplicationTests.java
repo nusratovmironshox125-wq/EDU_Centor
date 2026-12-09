@@ -43,6 +43,7 @@ class ApiGatewayApplicationTests {
     static void properties(DynamicPropertyRegistry registry) {
         registry.add("educentor.jwt.secret", () -> SECRET);
         registry.add("educentor.services.auth", BACKEND::url);
+        registry.add("educentor.services.academic", BACKEND::url);
     }
 
     @Autowired
@@ -94,6 +95,18 @@ class ApiGatewayApplicationTests {
                 .jsonPath("$.path").isEqualTo("/api/v1/users/me")
                 .jsonPath("$.auth").isEqualTo("present")
                 .jsonPath("$.correlation").isEqualTo("present");
+    }
+
+    @Test
+    void academicRoutes_withValidToken_areForwarded() {
+        String valid = token(SECRET, Instant.now().plusSeconds(60));
+
+        for (String path : new String[]{"/api/v1/groups/1/lessons", "/api/v1/courses",
+                "/api/v1/students/42/attendance", "/api/v1/lessons/7/attendance"}) {
+            webClient.get().uri(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + valid).exchange()
+                    .expectStatus().isOk()
+                    .expectBody().jsonPath("$.path").isEqualTo(path);
+        }
     }
 
     @Test

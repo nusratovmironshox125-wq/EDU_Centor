@@ -52,11 +52,30 @@ spring:
                     redis-rate-limiter.replenishRate: 5
                     redis-rate-limiter.burstCapacity: 300
                     redis-rate-limiter.requestedTokens: 3
+            # --- academic-service -----------------------------------------------------------
+            - id: academic
+              uri: ${educentor.services.academic}
+              order: 10
+              predicates:
+                - Path=/api/v1/subjects/**,/api/v1/grading-schemes/**,/api/v1/courses/**,/api/v1/groups/**,/api/v1/enrollments/**,/api/v1/lessons/**,/api/v1/students/*/attendance
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@userKeyResolver}"
+                    redis-rate-limiter.replenishRate: 5
+                    redis-rate-limiter.burstCapacity: 300
+                    redis-rate-limiter.requestedTokens: 3
             # --- OpenAPI documents of every service, shown in one Swagger UI ------------------
             - id: docs-auth
               uri: ${educentor.services.auth}
               predicates:
                 - Path=/v3/api-docs/auth
+              filters:
+                - SetPath=/v3/api-docs
+            - id: docs-academic
+              uri: ${educentor.services.academic}
+              predicates:
+                - Path=/v3/api-docs/academic
               filters:
                 - SetPath=/v3/api-docs
 
@@ -76,6 +95,8 @@ springdoc:
     urls:
       - name: auth
         url: /v3/api-docs/auth
+      - name: academic
+        url: /v3/api-docs/academic
 
 management:
   endpoints:

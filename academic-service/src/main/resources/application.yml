@@ -46,6 +46,11 @@ spring:
       enable-auto-commit: false
 
 educentor:
+  replica:
+    users: true
+  attendance:
+    # BR-07: a LATE mark counts as this share of a PRESENT mark.
+    late-weight: 0.5
   jwt:
     issuer: edu-centor
     access-token-ttl: 15m

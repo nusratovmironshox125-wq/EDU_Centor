@@ -2,6 +2,16 @@
 
 Format [Keep a Changelog](https://keepachangelog.com/) asosida, versiyalash [SemVer](https://semver.org/) bo'yicha.
 
+## [0.2.0] - 2026-12-09
+
+### Added
+- `academic-service`: fanlar, baholash sxemalari (100 ball, 5 ballik, CEFR, o'tdi/o'tmadi; chegaralar sozlanadi), kurslar (komponent vaznlari yig'indisi 100, oylik narx), guruhlar (sig'im, holat, haftalik jadval), o'quvchini guruhga yozish / muzlatish / chiqarish, darslar, butun guruh uchun bitta so'rovda davomat, o'quvchi davomat foizi.
+- Guruh sig'imi atomar `UPDATE` bilan himoyalangan (BR-01); 50 ta parallel so'rov testi.
+- Egalik qoidalari: o'qituvchi faqat o'z guruhlari bilan ishlaydi, o'quvchi va ota-ona faqat o'z ma'lumotini ko'radi.
+- `group.*`, `enrollment.*`, `attendance.marked` voqealari outbox orqali.
+- `common-lib`: foydalanuvchi replikasi (`user_profiles`, `parent_children`) va `edu.user` tinglovchisi (`educentor.replica.users=true` bilan yoqiladi), `EventEnvelopeReader`; `DataIntegrityViolationException` va optimistik lock xatolari endi `409`.
+- `api-gateway`: academic-service marshrutlari va Swagger hujjati.
+
 ## [0.1.0] - 2026-12-09
 
 ### Added

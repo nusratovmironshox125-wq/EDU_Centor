@@ -103,7 +103,9 @@ Token muddatlari: access 15 daqiqa, refresh 7 kun. Refresh token har ishlatilgan
 
 Rate limit (gateway, Redis): login — IP bo'yicha daqiqasiga 5 ta, qolgan so'rovlar — foydalanuvchi bo'yicha daqiqasiga 100 ta. Oshib ketsa `429`.
 
-## API (1-bosqich)
+## API
+
+### auth-service (1-bosqich)
 
 | Metod | Yo'l | Rol |
 |---|---|---|
@@ -115,6 +117,30 @@ Rate limit (gateway, Redis): login — IP bo'yicha daqiqasiga 5 ta, qolgan so'ro
 | PATCH | `/api/v1/users/{id}/active` | ADMIN |
 | POST, DELETE | `/api/v1/users/{parentId}/children/{studentId}` | ADMIN |
 | GET | `/api/v1/users/{parentId}/children` | ADMIN, PARENT (o'zi) |
+
+### academic-service (2-bosqich)
+
+| Metod | Yo'l | Rol |
+|---|---|---|
+| GET | `/api/v1/subjects`, `/api/v1/grading-schemes`, `/api/v1/courses` (filtr: `subjectId`, `q`) | barcha |
+| POST, PUT, DELETE | `/api/v1/subjects/{id}`, `/api/v1/courses/{id}` | ADMIN |
+| POST | `/api/v1/grading-schemes` (chegaralar `config` da) | ADMIN |
+| GET | `/api/v1/groups` (filtr: `courseId`, `teacherId`, `status`, `q`; o'qituvchi faqat o'z guruhlarini ko'radi) | ADMIN, TEACHER |
+| GET | `/api/v1/groups/{id}` | ADMIN, TEACHER (o'z guruhi) |
+| POST, PUT | `/api/v1/groups`, `/api/v1/groups/{id}`, `/api/v1/groups/{id}/schedule` | ADMIN |
+| POST, DELETE | `/api/v1/groups/{groupId}/enrollments[/{studentId}]` | ADMIN |
+| PATCH | `/api/v1/enrollments/{id}/status` (`ACTIVE`, `FROZEN`, `LEFT`) | ADMIN |
+| GET | `/api/v1/groups/{groupId}/students` | ADMIN, TEACHER (o'z guruhi) |
+| GET, POST | `/api/v1/groups/{groupId}/lessons` (filtr: `from`, `to`) | ADMIN, TEACHER (o'z guruhi) |
+| PUT | `/api/v1/lessons/{id}` | TEACHER (o'z guruhi) |
+| GET, PUT | `/api/v1/lessons/{id}/attendance` (bir so'rovda butun guruh) | ADMIN, TEACHER (o'z guruhi) |
+| GET | `/api/v1/students/{id}/attendance` (foiz va yozuvlar) | ADMIN, o'qituvchisi, o'quvchining o'zi, ota-onasi |
+
+Guruh sig'imi (BR-01) bitta atomar `UPDATE` bilan band qilinadi: oxirgi bitta joyga 50 ta parallel so'rov kelsa ham faqat bittasi o'tadi, qolganlari `409` oladi. Muzlatilgan (`FROZEN`) yoki chiqib ketgan (`LEFT`) o'quvchi joyni bo'shatadi.
+
+Davomat foizi (BR-07): `(PRESENT + 0.5 × LATE) / darslar × 100`, 2 xonagacha yaxlitlanadi. `LATE` vazni `educentor.attendance.late-weight` sozlamasida.
+
+O'qituvchi, o'quvchi va ota-ona ma'lumotlari academic-service'ga `edu.user` voqealari orqali keladi (`user_profiles` replikasi), shuning uchun avval auth-service'da foydalanuvchi yaratilgan va Kafka ishlab turgan bo'lishi kerak.
 
 ## Xavfsizlik
 

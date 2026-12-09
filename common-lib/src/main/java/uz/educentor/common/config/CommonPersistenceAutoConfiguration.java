@@ -26,7 +26,7 @@ import java.util.Optional;
         before = {HibernateJpaAutoConfiguration.class, JpaRepositoriesAutoConfiguration.class})
 @ConditionalOnClass(name = "jakarta.persistence.EntityManager")
 @ConditionalOnBean(DataSource.class)
-@AutoConfigurationPackage(basePackages = "uz.educentor.common")
+@AutoConfigurationPackage(basePackages = {"uz.educentor.common.messaging", "uz.educentor.common.persistence"})
 @EnableJpaAuditing(dateTimeProviderRef = "auditingDateTimeProvider", auditorAwareRef = "securityAuditorAware")
 public class CommonPersistenceAutoConfiguration {
 

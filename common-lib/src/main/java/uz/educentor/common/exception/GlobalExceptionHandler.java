@@ -3,6 +3,8 @@ package uz.educentor.common.exception;
 import jakarta.validation.ConstraintViolationException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -35,12 +37,19 @@ public class GlobalExceptionHandler {
     static final String ACCESS_DENIED = "Access denied";
     static final String UNAUTHORIZED = "Authentication required";
     static final String INTERNAL_ERROR = "Internal server error";
+    static final String DATA_CONFLICT = "The data was changed or already exists";
 
     private final ResponseFactory responses;
 
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiResponse<Void>> handleBusiness(BusinessException ex) {
         return respond(ex.status(), responses.error(ex.getMessage()));
+    }
+
+    @ExceptionHandler({DataIntegrityViolationException.class, OptimisticLockingFailureException.class})
+    public ResponseEntity<ApiResponse<Void>> handleDataConflict(RuntimeException ex) {
+        log.debug("Data conflict: {}", ex.getMessage());
+        return respond(HttpStatus.CONFLICT, responses.error(DATA_CONFLICT));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

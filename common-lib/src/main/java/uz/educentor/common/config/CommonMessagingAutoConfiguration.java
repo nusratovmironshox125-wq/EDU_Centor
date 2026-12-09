@@ -16,6 +16,7 @@ import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.util.backoff.ExponentialBackOff;
+import uz.educentor.common.messaging.EventEnvelopeReader;
 import uz.educentor.common.messaging.EventPublisher;
 import uz.educentor.common.messaging.IdempotentConsumer;
 import uz.educentor.common.messaging.OutboxEventPublisher;
@@ -59,6 +60,12 @@ public class CommonMessagingAutoConfiguration {
     public OutboxRelay outboxRelay(OutboxEventRepository repository, KafkaTemplate<String, String> kafkaTemplate,
                                    OutboxProperties properties, Clock clock) {
         return new OutboxRelay(repository, kafkaTemplate, properties, clock);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public EventEnvelopeReader eventEnvelopeReader(ObjectMapper objectMapper) {
+        return new EventEnvelopeReader(objectMapper);
     }
 
     @Bean

@@ -42,3 +42,13 @@ Kafka kaliti: `studentId` yoki `aggregateId`. Qayta ishlab bo'lmagan xabarlar `<
 | `parent.linked`, `parent.unlinked` | `studentId` | `parentId` | `{ "parentId": UUID, "studentId": UUID }` |
 
 Telefon raqami voqealarga qo'shilmaydi (shaxsiy ma'lumot).
+
+### `edu.group`, `edu.enrollment`, `edu.attendance` (academic-service), version 1
+
+| Voqea | Kalit | `aggregateId` | `payload` |
+|---|---|---|---|
+| `group.created`, `group.updated` | `groupId` | `groupId` | `{ "groupId", "courseId", "courseName", "subjectId", "teacherId", "name", "status": "FORMING\|ACTIVE\|CLOSED", "gradingSchemeCode": "POINTS_100\|FIVE_SCALE\|CEFR\|PASS_FAIL", "gradingConfig": object, "weights": { "ASSIGNMENT": number, "EXAM": number, "QUIZ": number }, "monthlyPrice": number }` |
+| `enrollment.created`, `enrollment.status-changed` | `studentId` | `enrollmentId` | `{ "enrollmentId", "groupId", "studentId", "status": "ACTIVE\|FROZEN\|LEFT", "previousStatus": string\|null, "joinedAt": date, "leftAt": date\|null, "monthlyPrice": number }` |
+| `attendance.marked` | `studentId` | `attendanceId` | `{ "attendanceId", "lessonId", "groupId", "studentId", "lessonDate": date, "status": "PRESENT\|ABSENT\|LATE", "previousStatus": string\|null }` |
+
+Kurs o'zgarsa, uning har bir guruhi uchun `group.updated` yuboriladi (yangi vaznlar va narx bilan). Davomat qayta belgilansa, faqat holati o'zgargan o'quvchilar uchun voqea chiqadi.

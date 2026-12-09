@@ -5,6 +5,7 @@ import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration;
 import org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import uz.educentor.common.groupreplica.GroupAccessGuard;
 import uz.educentor.common.groupreplica.GroupEventsListener;
@@ -31,8 +32,9 @@ public class CommonGroupReplicaAutoConfiguration {
 
     @Bean
     public GroupReplicaService groupReplicaService(GroupRefRepository groups, GroupStudentRepository students,
-                                                   EventEnvelopeReader reader, Clock clock) {
-        return new GroupReplicaService(groups, students, reader, clock);
+                                                   EventEnvelopeReader reader, Clock clock,
+                                                   ApplicationEventPublisher applicationEvents) {
+        return new GroupReplicaService(groups, students, reader, clock, applicationEvents);
     }
 
     @Bean

@@ -78,6 +78,19 @@ spring:
                     redis-rate-limiter.replenishRate: 5
                     redis-rate-limiter.burstCapacity: 300
                     redis-rate-limiter.requestedTokens: 3
+            # --- billing-service ------------------------------------------------------------
+            - id: billing
+              uri: ${educentor.services.billing}
+              order: 10
+              predicates:
+                - Path=/api/v1/payments/**,/api/v1/tariffs/**,/api/v1/discounts/**,/api/v1/students/*/payments,/api/v1/students/*/payment-calendar,/api/v1/students/*/debt
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@userKeyResolver}"
+                    redis-rate-limiter.replenishRate: 5
+                    redis-rate-limiter.burstCapacity: 300
+                    redis-rate-limiter.requestedTokens: 3
             # --- OpenAPI documents of every service, shown in one Swagger UI ------------------
             - id: docs-auth
               uri: ${educentor.services.auth}
@@ -89,6 +102,12 @@ spring:
               uri: ${educentor.services.learning}
               predicates:
                 - Path=/v3/api-docs/learning
+              filters:
+                - SetPath=/v3/api-docs
+            - id: docs-billing
+              uri: ${educentor.services.billing}
+              predicates:
+                - Path=/v3/api-docs/billing
               filters:
                 - SetPath=/v3/api-docs
             - id: docs-academic
@@ -118,6 +137,8 @@ springdoc:
         url: /v3/api-docs/academic
       - name: learning
         url: /v3/api-docs/learning
+      - name: billing
+        url: /v3/api-docs/billing
 
 management:
   endpoints:

@@ -23,4 +23,10 @@ public interface GroupDirectory {
     List<UUID> groupIdsOfStudent(UUID studentId);
 
     boolean isStudentOfTeacher(UUID studentId, UUID teacherId);
+
+    List<GroupRef> allGroups();
+
+    List<GroupStudent> enrollmentsWithStatus(String status);
+
+    List<GroupStudent> enrollmentsOfGroup(UUID groupId);
 }

@@ -34,6 +34,7 @@ class ApiGatewayApplicationTests {
     static final String ISSUER = "edu-centor";
     static final StubBackend BACKEND = new StubBackend();
     static final StubBackend LEARNING = new StubBackend("learning");
+    static final StubBackend BILLING = new StubBackend("billing");
 
     @Container
     @ServiceConnection(name = "redis")
@@ -46,6 +47,7 @@ class ApiGatewayApplicationTests {
         registry.add("educentor.services.auth", BACKEND::url);
         registry.add("educentor.services.academic", BACKEND::url);
         registry.add("educentor.services.learning", LEARNING::url);
+        registry.add("educentor.services.billing", BILLING::url);
     }
 
     @Autowired
@@ -123,6 +125,18 @@ class ApiGatewayApplicationTests {
         }
         webClient.get().uri("/api/v1/groups/1/lessons").header(HttpHeaders.AUTHORIZATION, "Bearer " + valid)
                 .exchange().expectBody().jsonPath("$.backend").isEqualTo("default");
+    }
+
+    @Test
+    void billingRoutes_areForwarded() {
+        String valid = token(SECRET, Instant.now().plusSeconds(60));
+
+        for (String path : new String[]{"/api/v1/payments/debtors/export", "/api/v1/tariffs",
+                "/api/v1/students/42/debt", "/api/v1/students/42/payment-calendar"}) {
+            webClient.get().uri(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + valid).exchange()
+                    .expectStatus().isOk()
+                    .expectBody().jsonPath("$.backend").isEqualTo("billing");
+        }
     }
 
     @Test

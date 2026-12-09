@@ -61,3 +61,12 @@ Kurs o'zgarsa, uning har bir guruhi uchun `group.updated` yuboriladi (yangi vazn
 | `grade.assigned` | `studentId` | `gradeId` | `{ "gradeId", "studentId", "groupId", "component", "sourceType": "ASSIGNMENT\|QUIZ\|MANUAL", "sourceId", "title", "valuePercent": number, "previousPercent": number\|null }` |
 
 `grade.assigned` faqat qiymat o'zgarganda yuboriladi (yangi baho yoki boshqa qiymat). Test bahosi o'quvchining eng yaxshi urinishi bo'yicha yangilanadi.
+
+### `edu.billing` (billing-service), version 1
+
+| Voqea | Kalit | `aggregateId` | `payload` |
+|---|---|---|---|
+| `payment.received` | `studentId` | `paymentId` | `{ "paymentId", "studentId", "amount", "method": "CASH\|CARD\|TRANSFER", "paidAt", "unallocated", "allocations": [{ "chargeId", "period", "amount" }] }` |
+| `payment-status.changed` | `studentId` | `chargeId` | `{ "chargeId", "studentId", "groupId", "enrollmentId", "period": "YYYY-MM", "status": "FROZEN\|PAID\|OVERDUE\|PARTIAL\|PENDING", "previousStatus": string\|null, "amount", "debt", "overdueDays", "dueDate" }` |
+
+`payment-status.changed` yangi hisob yaratilganda (`previousStatus = null`), to'lov taqsimlanganda, muzlatishda va kunlik qayta hisoblashda holat o'zgarsa yuboriladi.

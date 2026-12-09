@@ -170,6 +170,27 @@ O'qituvchi, o'quvchi va ota-ona ma'lumotlari academic-service'ga `edu.user` voqe
 - Yakuniy baho (BR-08): komponentlar (ASSIGNMENT, EXAM, QUIZ) o'rtachasi vaznlar bo'yicha qo'shiladi, baho yo'q komponent hisobga olinmaydi. Natija kurs sxemasiga o'tkaziladi (BR-09): `POINTS_100`, `FIVE_SCALE` (86/71/56), `CEFR` (chegaralar sxema `config` ida), `PASS_FAIL` (60).
 - Guruh, o'quvchi va ota-ona ma'lumotlari learning-service'ga academic va auth voqealari orqali keladi.
 
+### billing-service (4-bosqich)
+
+| Metod | Yo'l | Rol |
+|---|---|---|
+| POST | `/api/v1/payments` (`Idempotency-Key` sarlavhasi majburiy) | ADMIN |
+| GET | `/api/v1/payments` (filtr: `studentId`, `from`, `to`, `method`) | ADMIN |
+| GET | `/api/v1/payments/{id}/receipt` (PDF) | ADMIN, STUDENT (o'zi), PARENT |
+| GET | `/api/v1/payments/status` (filtr: `groupId`, `period`) | ADMIN, TEACHER (summasiz, faqat o'z guruhi) |
+| GET | `/api/v1/payments/debtors` (filtr: `groupId`, `period`, `minDays`) | ADMIN |
+| GET | `/api/v1/payments/debtors/export` (Excel) | ADMIN |
+| GET | `/api/v1/students/{id}/payments`, `/payment-calendar`, `/debt` | ADMIN, STUDENT (o'zi), PARENT |
+| GET, POST | `/api/v1/tariffs` | ADMIN |
+| GET, POST, DELETE | `/api/v1/discounts` | ADMIN |
+
+- Har oyning 1-kuni 00:05 da (Toshkent vaqti) har faol o'quvchi uchun oylik hisob yaratiladi. Scheduler ikki marta ishlasa ham hisob takrorlanmaydi (`unique(enrollment_id, period)`).
+- Summa = oylik narx × (1 − chegirma %). Oy o'rtasida qo'shilgan o'quvchi qolgan kunlar uchun to'laydi. To'lov muddati oyning 10-kuni (`educentor.billing.due-day`).
+- To'lov eng eski to'lanmagan hisobdan boshlab yopiladi (FIFO), ortgani keyingi oylarga qoladi.
+- Holatlar: `FROZEN` → `PAID` → `OVERDUE` → `PARTIAL` → `PENDING`. Har kuni 00:30 da qayta hisoblanadi, o'zgarganlari uchun `payment-status.changed` yuboriladi.
+- Ustoz summalarni ko'rmaydi, faqat holat belgisini ko'radi.
+- Batafsil qarorlar: ADR 0006.
+
 ## Xavfsizlik
 
 Baza logini va paroli, JWT secret va Telegram token faqat `.env` faylida saqlanadi. `.env` repozitoriyaga qo'shilmaydi, namunasi — `.env.example`.

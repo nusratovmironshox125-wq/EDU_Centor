@@ -2,6 +2,16 @@
 
 Format [Keep a Changelog](https://keepachangelog.com/) asosida, versiyalash [SemVer](https://semver.org/) bo'yicha.
 
+## [0.4.0] - 2026-12-09
+
+### Added
+- `billing-service`: tariflar, chegirmalar, oylik hisoblar (`MonthlyChargeScheduler`, har oyning 1-kuni 00:05), proporsional summa, muzlatish, idempotent to'lov (`Idempotency-Key`), FIFO taqsimot, ortiqcha to'lovni keyingi oylarga o'tkazish, kunlik holat yangilanishi (00:30), qarzdorlar ro'yxati, Excel eksport (Apache POI), PDF kvitansiya (OpenPDF), o'quvchi to'lov kalendari va qarzi.
+- Domen klasslari: `ChargeCalculator`, `PaymentAllocator`, `PaymentStatusResolver` (Spring'siz, unit testlar bilan).
+- `payment.received` va `payment-status.changed` voqealari outbox orqali.
+- `common-lib`: `EnrollmentReplicaChanged` ilova voqeasi (replika o'zgarganda servis o'z ishini bir tranzaksiyada qiladi).
+- `api-gateway`: billing-service marshrutlari va Swagger hujjati.
+- ADR 0006.
+
 ## [0.3.0] - 2026-12-09
 
 ### Added

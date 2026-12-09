@@ -12,6 +12,10 @@ public interface GroupStudentRepository extends JpaRepository<GroupStudent, Grou
     @Query("select gs.id.studentId from GroupStudent gs where gs.id.groupId = :groupId and gs.status = :status")
     List<UUID> findStudentIds(@Param("groupId") UUID groupId, @Param("status") String status);
 
+    List<GroupStudent> findByStatus(String status);
+
+    List<GroupStudent> findByIdGroupId(UUID groupId);
+
     @Query("select gs.id.groupId from GroupStudent gs where gs.id.studentId = :studentId")
     List<UUID> findGroupIds(@Param("studentId") UUID studentId);
 

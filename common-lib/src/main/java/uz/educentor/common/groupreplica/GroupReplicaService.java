@@ -2,6 +2,7 @@ package uz.educentor.common.groupreplica;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 import uz.educentor.common.exception.ResourceNotFoundException;
 import uz.educentor.common.messaging.EventEnvelope;
@@ -32,6 +33,7 @@ public class GroupReplicaService implements GroupDirectory {
     private final GroupStudentRepository students;
     private final EventEnvelopeReader reader;
     private final Clock clock;
+    private final ApplicationEventPublisher applicationEvents;
 
     @Transactional
     public void apply(EventEnvelope envelope) {
@@ -87,6 +89,24 @@ public class GroupReplicaService implements GroupDirectory {
         return students.isStudentOfTeacher(studentId, teacherId);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<GroupRef> allGroups() {
+        return groups.findAll();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<GroupStudent> enrollmentsWithStatus(String status) {
+        return students.findByStatus(status);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<GroupStudent> enrollmentsOfGroup(UUID groupId) {
+        return students.findByIdGroupId(groupId);
+    }
+
     private void upsertGroup(GroupPayload payload) {
         GroupRef group = groups.findById(payload.groupId()).orElseGet(() -> new GroupRef(payload.groupId()));
         group.setCourseId(payload.courseId());
@@ -105,13 +125,14 @@ public class GroupReplicaService implements GroupDirectory {
     private void upsertStudent(EnrollmentPayload payload) {
         GroupStudentId id = new GroupStudentId(payload.groupId(), payload.studentId());
         GroupStudent student = students.findById(id).orElseGet(() -> new GroupStudent(id));
+        String previousStatus = student.getStatus();
         student.setEnrollmentId(payload.enrollmentId());
         student.setStatus(payload.status());
         student.setJoinedAt(payload.joinedAt());
         student.setLeftAt(payload.leftAt());
         student.setMonthlyPrice(payload.monthlyPrice());
         student.setUpdatedAt(Instant.now(clock));
-        students.save(student);
+        applicationEvents.publishEvent(new EnrollmentReplicaChanged(students.save(student), previousStatus));
     }
 
     public record GroupPayload(UUID groupId, UUID courseId, String courseName, UUID subjectId, UUID teacherId,

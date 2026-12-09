@@ -2,6 +2,20 @@
 
 Format [Keep a Changelog](https://keepachangelog.com/) asosida, versiyalash [SemVer](https://semver.org/) bo'yicha.
 
+## [Unreleased]
+
+### Changed
+- Kafka o'rniga PostgreSQL outbox + OpenFeign ([ADR 0012](docs/adr/0012-outbox-delivery-over-openfeign.md)): voqea va har qabul qiluvchi uchun `outbox_deliveries` qatori bitta tranzaksiyada yoziladi, `OutboxRelay` ularni OpenFeign bilan `POST /internal/events` ga yuboradi. Qabul qiluvchi tartibi saqlanadi, qayta urinish backoff bilan (1 s, 5 s, 30 s, 2 daqiqa, 5 daqiqa), qabul qiluvchi o'chiq bo'lsa voqea kutadi.
+- Listener'lar `EventSubscriber` ga aylandi; `/internal/events` `JWT_SECRET` dan hosil qilingan ichki token bilan himoyalangan (`.env` ga yangi qiymat kerak emas).
+- TZ 1.2: NFR-08 va tegishli bo'limlar yangilandi.
+
+### Removed
+- Kafka, Kafka UI (`docker-compose.yml`), `spring-kafka`, Testcontainers Kafka, `<topic>.DLT` (o'rniga `outbox_deliveries.status = FAILED`), `outbox_events.published_at`.
+
+### Migration
+- Har servisda yangi Flyway migratsiyasi `outbox_deliveries` jadvalini yaratadi va Kafka'ga yetib bormagan eski voqealarni navbatga qo'yadi: servislar yoqilgach ular yetkaziladi.
+- Kafka bilan ishlaydigan versiya `v1.0.0` tegi va `kafka-version` branchida.
+
 ## [1.0.0] - 2026-12-09
 
 ### Added

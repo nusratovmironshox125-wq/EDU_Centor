@@ -1,23 +1,27 @@
 package uz.educentor.common.groupreplica;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.kafka.annotation.KafkaListener;
-import uz.educentor.common.messaging.EventEnvelopeReader;
-import uz.educentor.common.messaging.IdempotentConsumer;
+import uz.educentor.common.messaging.EventEnvelope;
+import uz.educentor.common.messaging.EventSubscriber;
 import uz.educentor.common.messaging.Topics;
 
+import java.util.Set;
+
 /**
- * Keeps the group replica up to date. Each service consumes with its own group id.
+ * Keeps the group replica up to date from {@code edu.group} and {@code edu.enrollment} events.
  */
 @RequiredArgsConstructor
-public class GroupEventsListener {
+public class GroupEventsListener implements EventSubscriber {
 
-    private final EventEnvelopeReader reader;
-    private final IdempotentConsumer idempotentConsumer;
     private final GroupReplicaService replica;
 
-    @KafkaListener(topics = {Topics.GROUP, Topics.ENROLLMENT}, groupId = "${spring.application.name}")
-    public void onMessage(String message) {
-        idempotentConsumer.process(reader.read(message), replica::apply);
+    @Override
+    public Set<String> topics() {
+        return Set.of(Topics.GROUP, Topics.ENROLLMENT);
+    }
+
+    @Override
+    public void handle(EventEnvelope envelope) {
+        replica.apply(envelope);
     }
 }

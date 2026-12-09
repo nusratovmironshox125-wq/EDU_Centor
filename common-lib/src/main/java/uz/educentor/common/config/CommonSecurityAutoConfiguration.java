@@ -15,6 +15,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import uz.educentor.common.api.ResponseFactory;
+import uz.educentor.common.messaging.InternalEvents;
 import uz.educentor.common.security.CurrentUserProvider;
 import uz.educentor.common.security.JsonSecurityErrorHandler;
 import uz.educentor.common.security.JwtAuthenticationFilter;
@@ -44,7 +45,9 @@ public class CommonSecurityAutoConfiguration {
             "/v3/api-docs/**",
             "/swagger-ui/**",
             "/swagger-ui.html",
-            "/error");
+            "/error",
+            // Service-to-service events: checked with the internal token, not a user JWT (ADR 0012).
+            InternalEvents.PATH);
 
     @Bean
     @ConditionalOnMissingBean

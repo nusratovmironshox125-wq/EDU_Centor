@@ -1,61 +1,63 @@
 package uz.educentor.common.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import feign.Request;
 import io.micrometer.tracing.Tracer;
-import org.apache.kafka.common.TopicPartition;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.cloud.openfeign.FeignClientBuilder;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
-import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.kafka.listener.CommonErrorHandler;
-import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
-import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.scheduling.annotation.EnableScheduling;
-import org.springframework.util.backoff.ExponentialBackOff;
+import uz.educentor.common.messaging.EventDeliveryClient;
 import uz.educentor.common.messaging.EventEnvelopeReader;
 import uz.educentor.common.messaging.EventPublisher;
+import uz.educentor.common.messaging.EventSubscriber;
+import uz.educentor.common.messaging.EventsProperties;
 import uz.educentor.common.messaging.IdempotentConsumer;
+import uz.educentor.common.messaging.InternalEventsController;
+import uz.educentor.common.messaging.InternalEventsToken;
+import uz.educentor.common.messaging.OutboxDeliveryRepository;
 import uz.educentor.common.messaging.OutboxEventPublisher;
 import uz.educentor.common.messaging.OutboxEventRepository;
 import uz.educentor.common.messaging.OutboxProperties;
 import uz.educentor.common.messaging.OutboxRelay;
+import uz.educentor.common.messaging.ProcessedEventRepository;
 import uz.educentor.common.tracing.MicrometerTraceParentSource;
 import uz.educentor.common.tracing.TraceParentSource;
-import uz.educentor.common.messaging.ProcessedEventRepository;
-import uz.educentor.common.messaging.Topics;
 
 import java.time.Clock;
+import java.util.concurrent.TimeUnit;
 
 /**
- * Outbox publisher and relay, idempotent consumer, and the Kafka error handler (3 retries with exponential
- * back-off, then {@code <topic>.DLT}).
+ * Events between services without a broker (ADR 0012): outbox publisher, the relay that delivers through
+ * OpenFeign, the internal endpoint that receives, and the idempotent consumer behind it.
  */
-@AutoConfiguration(after = {CommonPersistenceAutoConfiguration.class, KafkaAutoConfiguration.class},
+@AutoConfiguration(after = CommonPersistenceAutoConfiguration.class,
         afterName = "org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration")
 @ConditionalOnBean(OutboxEventRepository.class)
 @EnableScheduling
-@EnableConfigurationProperties(OutboxProperties.class)
+@EnableConfigurationProperties({OutboxProperties.class, EventsProperties.class})
 public class CommonMessagingAutoConfiguration {
 
-    private static final long INITIAL_BACKOFF_MS = 1_000L;
-    private static final double BACKOFF_MULTIPLIER = 2.0;
-    private static final int MAX_RETRIES = 3;
-    /** Let Kafka choose the DLT partition. */
-    private static final int ANY_PARTITION = -1;
+    static final String FEIGN_CLIENT_NAME = "educentor-events";
+    /** Never used: every call passes the receiver's base URL. A fixed URL keeps the load balancer out. */
+    private static final String PLACEHOLDER_URL = "http://localhost";
 
     @Bean
     @ConditionalOnMissingBean(EventPublisher.class)
-    public OutboxEventPublisher outboxEventPublisher(OutboxEventRepository repository, ObjectMapper objectMapper,
-                                                     Clock clock,
+    public OutboxEventPublisher outboxEventPublisher(OutboxEventRepository events,
+                                                     OutboxDeliveryRepository deliveries,
+                                                     ObjectMapper objectMapper, Clock clock,
                                                      @Value("${spring.application.name}") String producer,
                                                      TraceParentSource traceParents) {
-        return new OutboxEventPublisher(repository, objectMapper, clock, producer, traceParents);
+        return new OutboxEventPublisher(events, deliveries, objectMapper, clock, producer, traceParents);
     }
 
     @Bean
@@ -66,12 +68,32 @@ public class CommonMessagingAutoConfiguration {
     }
 
     @Bean
-    @ConditionalOnBean(KafkaTemplate.class)
+    @ConditionalOnMissingBean
+    public InternalEventsToken internalEventsToken(EventsProperties events,
+                                                   @Value("${educentor.jwt.secret:}") String jwtSecret) {
+        return InternalEventsToken.of(events.token(), jwtSecret);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public EventDeliveryClient eventDeliveryClient(ApplicationContext context, OutboxProperties properties) {
+        Request.Options timeouts = new Request.Options(
+                properties.connectTimeout().toMillis(), TimeUnit.MILLISECONDS,
+                properties.readTimeout().toMillis(), TimeUnit.MILLISECONDS, false);
+        return new FeignClientBuilder(context)
+                .forType(EventDeliveryClient.class, FEIGN_CLIENT_NAME)
+                .url(PLACEHOLDER_URL)
+                .customize(builder -> builder.options(timeouts))
+                .build();
+    }
+
+    @Bean
     @ConditionalOnProperty(prefix = "educentor.outbox", name = "relay-enabled", havingValue = "true",
             matchIfMissing = true)
-    public OutboxRelay outboxRelay(OutboxEventRepository repository, KafkaTemplate<String, String> kafkaTemplate,
+    public OutboxRelay outboxRelay(OutboxDeliveryRepository deliveries, EventDeliveryClient client,
+                                   EventsProperties events, InternalEventsToken token,
                                    OutboxProperties properties, Clock clock) {
-        return new OutboxRelay(repository, kafkaTemplate, properties, clock);
+        return new OutboxRelay(deliveries, client, events, token, properties, clock);
     }
 
     @Bean
@@ -87,13 +109,12 @@ public class CommonMessagingAutoConfiguration {
     }
 
     @Bean
-    @ConditionalOnBean(KafkaTemplate.class)
-    @ConditionalOnMissingBean(CommonErrorHandler.class)
-    public DefaultErrorHandler kafkaErrorHandler(KafkaTemplate<Object, Object> kafkaTemplate) {
-        var recoverer = new DeadLetterPublishingRecoverer(kafkaTemplate,
-                (record, ex) -> new TopicPartition(record.topic() + Topics.DEAD_LETTER_SUFFIX, ANY_PARTITION));
-        var backOff = new ExponentialBackOff(INITIAL_BACKOFF_MS, BACKOFF_MULTIPLIER);
-        backOff.setMaxAttempts(MAX_RETRIES);
-        return new DefaultErrorHandler(recoverer, backOff);
+    @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+    @ConditionalOnMissingBean
+    public InternalEventsController internalEventsController(ObjectProvider<EventSubscriber> subscribers,
+                                                             EventEnvelopeReader reader,
+                                                             IdempotentConsumer idempotentConsumer,
+                                                             InternalEventsToken token) {
+        return new InternalEventsController(subscribers, reader, idempotentConsumer, token);
     }
 }

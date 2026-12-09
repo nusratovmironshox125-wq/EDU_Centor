@@ -8,7 +8,7 @@ To'liq texnik topshiriq: [TZ.md](TZ.md).
 
 ## Arxitektura
 
-Spring Boot mikroservislari. Ma'lumotlar kompyuterdagi PostgreSQL'da: bitta `edu_Center` bazasi, har servisning o'z schema'si ([ADR 0004](docs/adr/0004-single-database-schema-per-service.md)). Servislar Kafka voqealari (outbox + idempotent consumer) orqali bog'lanadi. Batafsil: [docs/architecture.md](docs/architecture.md).
+Spring Boot mikroservislari. Ma'lumotlar kompyuterdagi PostgreSQL'da: bitta `edu_Center` bazasi, har servisning o'z schema'si ([ADR 0004](docs/adr/0004-single-database-schema-per-service.md)). Servislar voqealar orqali bog'lanadi: PostgreSQL outbox, relay voqeani OpenFeign bilan qabul qiluvchi servisga yetkazadi, u yerda idempotent consumer ([ADR 0012](docs/adr/0012-outbox-delivery-over-openfeign.md)). Message broker (Kafka) kerak emas. Kafka bilan ishlaydigan versiya: `v1.0.0` tegi va `kafka-version` branchi. Batafsil: [docs/architecture.md](docs/architecture.md).
 
 | Modul | Port | Vazifasi |
 |---|---|---|
@@ -24,7 +24,7 @@ Spring Boot mikroservislari. Ma'lumotlar kompyuterdagi PostgreSQL'da: bitta `edu
 
 ## Texnologiyalar
 
-Java 21 · Spring Boot 3.5 · React 19 + Vite + TypeScript · Spring Cloud 2025.0 · Spring Security + JWT · Spring Data JPA · Flyway · PostgreSQL 17 · Kafka 4 (KRaft) · Redis · MinIO · springdoc-openapi · MapStruct · Lombok · JUnit 5 · Testcontainers · JaCoCo · Docker Compose · GitHub Actions
+Java 21 · Spring Boot 3.5 · React 19 + Vite + TypeScript · Spring Cloud 2025.0 · Spring Security + JWT · Spring Data JPA · Flyway · PostgreSQL 17 · OpenFeign (outbox yetkazish) · Redis · MinIO · springdoc-openapi · MapStruct · Lombok · JUnit 5 · Testcontainers · JaCoCo · Docker Compose · GitHub Actions
 
 ## Talablar
 
@@ -62,8 +62,6 @@ Java 21 · Spring Boot 3.5 · React 19 + Vite + TypeScript · Spring Cloud 2025.
 |---|---|
 | PostgreSQL (kompyuterda) | `localhost:5432`, baza `edu_Center`, 7 ta schema |
 | Redis | `localhost:6379` |
-| Kafka | `localhost:9092` |
-| Kafka UI | http://localhost:8090 |
 | MinIO API / konsol | http://localhost:9000 / http://localhost:9001 |
 | Zipkin | http://localhost:9411 |
 | MailHog | http://localhost:8025 |
@@ -82,7 +80,7 @@ docker compose --profile seed run --rm dev-seeder
 - Birinchi `--build` loyihani Docker ichida bir marta yig'adi (bir necha daqiqa). Servislar kompyuterdagi PostgreSQL'ga `host.docker.internal` orqali ulanadi.
 - Veb-ilova: **http://localhost:3000** (demo akkauntlar pastdagi jadvalda). Gateway: http://localhost:8080 (Swagger: http://localhost:8080/swagger-ui.html). Infratuzilma portlari faqat `127.0.0.1` da.
 - `dev-seeder` demo ma'lumotlarni servislarning API'lari orqali yuklaydi (pastdagi jadval). Qayta ishga tushirilsa hech narsa qo'shmaydi.
-- Faqat infratuzilma kerak bo'lsa (servislar IntelliJ'dan): `docker compose up -d redis kafka kafka-ui minio zipkin mailhog`.
+- Faqat infratuzilma kerak bo'lsa (servislar IntelliJ'dan): `docker compose up -d redis minio zipkin mailhog`.
 
 Servislarni IntelliJ'dan ishga tushirish: `pom.xml` → *Open as Project*, so'ng yuqoridagi ro'yxatdan `auth-service` kabi konfiguratsiyani yoki hammasini birga — **All services** ni tanlang. Konfiguratsiyalar `dev` profili bilan va loyiha ildizida ishlaydi; maxfiy qiymatlar `.env` faylidan o'qiladi.
 
@@ -203,7 +201,7 @@ Guruh sig'imi (BR-01) bitta atomar `UPDATE` bilan band qilinadi: oxirgi bitta jo
 
 Davomat foizi (BR-07): `(PRESENT + 0.5 × LATE) / darslar × 100`, 2 xonagacha yaxlitlanadi. `LATE` vazni `educentor.attendance.late-weight` sozlamasida.
 
-O'qituvchi, o'quvchi va ota-ona ma'lumotlari academic-service'ga `edu.user` voqealari orqali keladi (`user_profiles` replikasi), shuning uchun avval auth-service'da foydalanuvchi yaratilgan va Kafka ishlab turgan bo'lishi kerak.
+O'qituvchi, o'quvchi va ota-ona ma'lumotlari academic-service'ga `edu.user` voqealari orqali keladi (`user_profiles` replikasi), shuning uchun avval auth-service'da foydalanuvchi yaratilgan bo'lishi kerak. Voqea bir necha soniyada yetadi; academic-service o'chiq bo'lsa, auth-service uni yoqilguncha qayta yuborib turadi.
 
 ### learning-service (3-bosqich)
 
@@ -327,9 +325,9 @@ O'qituvchi, o'quvchi va ota-ona ma'lumotlari academic-service'ga `edu.user` voqe
 
 ## Kuzatuv va barqarorlik (8-bosqich)
 
-- **Zipkin** (http://localhost:9411): so'rov gateway'dan servisgacha, so'ng Kafka orqali boshqa servislargacha bitta trace bo'lib ko'rinadi. Outbox yozuvi so'rovning `traceparent` qiymatini saqlaydi va relay uni Kafka sarlavhasiga qo'yadi, shuning uchun keyinroq yuborilgan voqea ham o'sha trace'ga ulanadi. Masalan, davomat belgilash: `api-gateway → academic-service → insight-service, notification-service`. Ulush: `.env` dagi `TRACING_SAMPLING`.
+- **Zipkin** (http://localhost:9411): so'rov gateway'dan servisgacha, so'ng voqealar orqali boshqa servislargacha bitta trace bo'lib ko'rinadi. Outbox yozuvi so'rovning `traceparent` qiymatini saqlaydi va relay uni `/internal/events` so'rovi sarlavhasiga qo'yadi, shuning uchun keyinroq yuborilgan voqea ham o'sha trace'ga ulanadi. Masalan, davomat belgilash: `api-gateway → academic-service → insight-service, notification-service`. Ulush: `.env` dagi `TRACING_SAMPLING`.
 - **Resilience4j:** gateway har servis uchun circuit breaker va vaqt chegarasi qo'yadi (odatda 15 s; fayl yuklash uchun learning 2 daqiqa, media 15 daqiqa). Servis ishlamasa yoki circuit ochiq bo'lsa, mijoz darhol `503` va umumiy JSON javob oladi. Telegram Bot API chaqiruvlari tarmoq xatosi va 5xx/429 da 3 marta qayta urinadi, ko'p xatoda bir daqiqaga to'xtatiladi; 4xx (bot bloklangan) qayta urinilmaydi.
-- **DLT:** o'qib bo'lmaydigan Kafka xabari 3 marta (1, 2, 4 s) qayta urinadi, so'ng `<topic>.DLT` ga o'tadi va keyingi xabarlarni to'sib qo'ymaydi.
+- **Voqealarni yetkazish:** har servisning `outbox_deliveries` jadvalida har voqea va qabul qiluvchi uchun bitta qator (PENDING, SENT, FAILED). Yetmasa 1 s, 5 s, 30 s, 2 daqiqa, 5 daqiqa ... dan keyin qayta yuboriladi; qabul qiluvchi o'chiq bo'lsa voqea yo'qolmaydi. Qayta ishlab bo'lmaydigan voqea FAILED bo'ladi (DLT o'rnida) va keyingilarini to'sib qo'ymaydi. Qayta yuborish: `UPDATE <schema>.outbox_deliveries SET status = 'PENDING', next_attempt_at = now() WHERE status = 'FAILED';`
 - **JaCoCo:** `mvnw.cmd verify` har modulda service va domain qatlamlarining qatorlar qamrovini tekshiradi, 70% dan past bo'lsa build yiqiladi.
 - **Billing ishlarini qo'lda ishga tushirish** (ADMIN): `POST /api/v1/billing/charges?period=YYYY-MM` (o'tgan yoki joriy oy) va `POST /api/v1/billing/statuses/recalculate`. Ikkalasini qayta chaqirish xavfsiz.
 - Batafsil qarorlar: ADR 0010.

@@ -17,13 +17,17 @@ Har voqeaning `payload` maydonlari tegishli bosqichda shu yerga yoziladi.
 }
 ```
 
-Kafka kaliti: `studentId` yoki `aggregateId`. Qayta ishlab bo'lmagan xabarlar 3 urinishdan keyin `<topic>.DLT` ga tushadi. Xabar sarlavhasida `traceparent` (W3C) bo'lishi mumkin: u voqeani yaratgan so'rovning trace'i, consumer shu trace'ni davom ettiradi (ADR 0010).
+Yetkazish ([ADR 0012](adr/0012-outbox-delivery-over-openfeign.md)): yuboruvchining `OutboxRelay` i konvertni har qabul qiluvchiga `POST /internal/events` bilan yuboradi. Sarlavhalar: `X-Event-Topic` (topic), `X-Internal-Token` (ichki token), `traceparent` (W3C, bo'lsa: voqeani yaratgan so'rovning trace'i, qabul qiluvchi shu trace'ni davom ettiradi, ADR 0010). Javoblar: 204 qabul qilindi (takroriy ham), 400 qayta ishlab bo'lmaydi, 401 token xato, 422 bu servis topic'ni olmaydi, 500 handler xatosi (qayta uriniladi). Bitta qabul qiluvchi voqealarni yozilgan tartibda oladi.
+
+Kalit (`message_key`): `studentId` yoki `aggregateId`, outbox'da qidirish uchun saqlanadi.
+
+Quyidagi "Tinglaydi" ustuni `common-lib` dagi `EventRoutes` bilan bir xil bo'lishi shart.
 
 ## Topiclar
 
 | Topic | Voqea | Yuboradi | Tinglaydi |
 |---|---|---|---|
-| `edu.user` | `user.created`, `user.updated`, `parent.linked`, `parent.unlinked` | auth | barcha servislar |
+| `edu.user` | `user.created`, `user.updated`, `parent.linked`, `parent.unlinked` | auth | academic, learning, media, billing, insight, notification |
 | `edu.group` | `group.created`, `group.updated` | academic | learning, media, billing, insight, notification |
 | `edu.enrollment` | `enrollment.created`, `enrollment.status-changed` | academic | learning, media, billing, insight, notification |
 | `edu.attendance` | `attendance.marked` | academic | insight, notification |

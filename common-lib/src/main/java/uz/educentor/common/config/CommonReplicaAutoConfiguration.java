@@ -7,7 +7,6 @@ import org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfig
 import org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import uz.educentor.common.messaging.EventEnvelopeReader;
-import uz.educentor.common.messaging.IdempotentConsumer;
 import uz.educentor.common.replica.ParentChildRepository;
 import uz.educentor.common.replica.UserEventsListener;
 import uz.educentor.common.replica.UserProfileRepository;
@@ -33,8 +32,7 @@ public class CommonReplicaAutoConfiguration {
     }
 
     @Bean
-    public UserEventsListener userEventsListener(EventEnvelopeReader reader, IdempotentConsumer idempotentConsumer,
-                                                 UserReplicaService replica) {
-        return new UserEventsListener(reader, idempotentConsumer, replica);
+    public UserEventsListener userEventsListener(UserReplicaService replica) {
+        return new UserEventsListener(replica);
     }
 }

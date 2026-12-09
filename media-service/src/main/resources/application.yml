@@ -40,18 +40,6 @@ spring:
     locations: classpath:db/migration
     schemas: media
     default-schema: media
-  kafka:
-    listener:
-      # Continues the trace stored with the outbox row (traceparent header).
-      observation-enabled: true
-    producer:
-      acks: all
-      properties:
-        enable.idempotence: true
-    consumer:
-      group-id: media-service
-      auto-offset-reset: earliest
-      enable-auto-commit: false
 
 educentor:
   jwt:

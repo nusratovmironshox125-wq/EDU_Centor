@@ -11,8 +11,6 @@ spring:
     # MailHog in development: every email is caught at http://localhost:8025
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:1025}
-  kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
 
 educentor:
   jwt:

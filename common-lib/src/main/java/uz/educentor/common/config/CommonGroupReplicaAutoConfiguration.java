@@ -13,7 +13,6 @@ import uz.educentor.common.groupreplica.GroupRefRepository;
 import uz.educentor.common.groupreplica.GroupReplicaService;
 import uz.educentor.common.groupreplica.GroupStudentRepository;
 import uz.educentor.common.messaging.EventEnvelopeReader;
-import uz.educentor.common.messaging.IdempotentConsumer;
 import uz.educentor.common.replica.UserDirectory;
 import uz.educentor.common.security.CurrentUserProvider;
 
@@ -38,9 +37,8 @@ public class CommonGroupReplicaAutoConfiguration {
     }
 
     @Bean
-    public GroupEventsListener groupEventsListener(EventEnvelopeReader reader, IdempotentConsumer idempotentConsumer,
-                                                   GroupReplicaService replica) {
-        return new GroupEventsListener(reader, idempotentConsumer, replica);
+    public GroupEventsListener groupEventsListener(GroupReplicaService replica) {
+        return new GroupEventsListener(replica);
     }
 
     @Bean

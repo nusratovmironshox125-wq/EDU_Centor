@@ -15,7 +15,8 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Row of {@code outbox_events}. The id equals the envelope's {@code eventId}.
+ * Row of {@code outbox_events}. The id equals the envelope's {@code eventId}. Where the event goes is kept in
+ * {@link OutboxDelivery} rows, one per receiving service.
  */
 @Getter
 @Entity
@@ -43,9 +44,6 @@ public class OutboxEvent {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    @Column(name = "published_at")
-    private Instant publishedAt;
-
     /** W3C traceparent of the request that stored the event; null when tracing is off. */
     @Column(name = "trace_parent", updatable = false)
     private String traceParent;
@@ -64,10 +62,6 @@ public class OutboxEvent {
         this.eventType = eventType;
         this.envelope = envelope;
         this.createdAt = createdAt;
-    }
-
-    public void markPublished(Instant when) {
-        this.publishedAt = when;
     }
 
     @Override

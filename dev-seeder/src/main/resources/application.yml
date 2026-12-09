@@ -24,7 +24,7 @@ educentor:
     # Password of every demo account (teachers, students, parents); set DEMO_PASSWORD in .env.
     demo-password: ${DEMO_PASSWORD:}
     zone: Asia/Tashkent
-    # How long to wait for data to reach other services through Kafka.
+    # How long to wait for data to reach other services as events.
     patience: 120s
 
 ---

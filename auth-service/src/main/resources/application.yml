@@ -46,6 +46,16 @@ spring:
       enable-auto-commit: false
 
 educentor:
+  security:
+    public-paths:
+      - /api/v1/auth/login
+      - /api/v1/auth/refresh
+  seed:
+    admin:
+      full-name: Admin
+      phone: "+998900000001"
+      email: admin@educentor.uz
+      password: ${SEED_ADMIN_PASSWORD:}
   jwt:
     issuer: edu-centor
     access-token-ttl: 15m

@@ -39,7 +39,7 @@ public class LiveUpdateNotifier {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onChanged(InsightDataChanged change) {
-        DashboardCache.ALL.stream().map(cacheManager::getCache).filter(Objects::nonNull).forEach(Cache::clear);
+        DashboardCache.ALL.stream().map(cacheManager::getCache).filter(Objects::nonNull).forEach(this::clear);
         LiveUpdate update = new LiveUpdate(change.kind(), change.studentId(), change.groupId(), Instant.now(clock));
         for (UUID recipient : recipients(change)) {
             try {
@@ -47,6 +47,15 @@ public class LiveUpdateNotifier {
             } catch (RuntimeException ex) {
                 log.warn("Live update to {} failed", recipient, ex);
             }
+        }
+    }
+
+    /** Without Redis there is nothing cached, so a failed clear must not stop the live update. */
+    private void clear(Cache cache) {
+        try {
+            cache.clear();
+        } catch (RuntimeException ex) {
+            log.warn("Could not clear cache {}: {}", cache.getName(), ex.getMessage());
         }
     }
 

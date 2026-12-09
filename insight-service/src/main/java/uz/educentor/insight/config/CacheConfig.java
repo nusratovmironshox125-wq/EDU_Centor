@@ -1,8 +1,12 @@
 package uz.educentor.insight.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.commons.logging.LogFactory;
 import org.springframework.boot.autoconfigure.cache.RedisCacheManagerBuilderCustomizer;
+import org.springframework.cache.annotation.CachingConfigurer;
 import org.springframework.cache.annotation.EnableCaching;
+import org.springframework.cache.interceptor.CacheErrorHandler;
+import org.springframework.cache.interceptor.LoggingCacheErrorHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
@@ -16,11 +20,23 @@ import uz.educentor.insight.stats.dto.StudentStats;
 import java.time.Duration;
 
 /**
- * Redis cache of dashboards, one typed JSON cache per dashboard.
+ * Redis cache of dashboards, one typed JSON cache per dashboard. The cache is only a speed-up: when Redis is down
+ * or not installed (a local run without Docker), dashboards are built from the database on every request and the
+ * Redis error is only logged.
  */
 @Configuration(proxyBeanMethods = false)
 @EnableCaching
-public class CacheConfig {
+public class CacheConfig implements CachingConfigurer {
+
+    @Override
+    public CacheErrorHandler errorHandler() {
+        return tolerantErrorHandler();
+    }
+
+    /** Logs a cache failure (one line, no stack trace) and lets the call go on without the cache. */
+    public static CacheErrorHandler tolerantErrorHandler() {
+        return new LoggingCacheErrorHandler(LogFactory.getLog(CacheConfig.class), false);
+    }
 
     @Bean
     RedisCacheManagerBuilderCustomizer dashboardCaches(ObjectMapper objectMapper, InsightProperties properties) {

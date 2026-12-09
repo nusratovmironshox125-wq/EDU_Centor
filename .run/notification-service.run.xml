@@ -2,7 +2,7 @@
   <configuration default="false" name="notification-service" type="Application" factoryName="Application">
     <option name="MAIN_CLASS_NAME" value="uz.educentor.notification.NotificationServiceApplication" />
     <module name="notification-service" />
-    <option name="VM_PARAMETERS" value="-Dspring.profiles.active=dev" />
+    <option name="VM_PARAMETERS" value="-Dspring.profiles.active=dev -Xms64m -Xmx256m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=64m -Xss512k" />
     <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
     <method v="2">
       <option name="Make" enabled="true" />

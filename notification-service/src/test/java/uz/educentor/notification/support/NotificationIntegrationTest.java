@@ -95,7 +95,11 @@ public abstract class NotificationIntegrationTest {
 
     /** Waits until the asynchronous senders have recorded an outcome on every notification of the user. */
     protected List<Notification> awaitDelivered(UUID userId, int expected) {
-        await().atMost(Duration.ofSeconds(10)).until(() -> {
+        return awaitDelivered(userId, expected, Duration.ofSeconds(10));
+    }
+
+    protected List<Notification> awaitDelivered(UUID userId, int expected, Duration timeout) {
+        await().atMost(timeout).until(() -> {
             List<Notification> mine = of(userId);
             return mine.size() == expected && mine.stream().noneMatch(n -> n.getStatus() == NotificationStatus.PENDING);
         });

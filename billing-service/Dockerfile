@@ -1,12 +1,12 @@
+# syntax=docker/dockerfile:1
 # Build from the repository root: docker build -f billing-service/Dockerfile .
+# The build stage is the same in every service's Dockerfile, so BuildKit builds the project once for all images.
 FROM eclipse-temurin:21-jdk-alpine AS build
 WORKDIR /workspace
-COPY mvnw pom.xml ./
-COPY .mvn .mvn
-COPY common-lib common-lib
-COPY billing-service billing-service
-RUN sed -i 's/\r$//' mvnw && chmod +x mvnw \
-    && ./mvnw -B -q -pl billing-service -am -DskipTests package
+COPY . .
+RUN --mount=type=cache,target=/root/.m2,sharing=locked \
+    sed -i 's/\r$//' mvnw && chmod +x mvnw \
+    && ./mvnw -B -q -DskipTests package
 
 FROM eclipse-temurin:21-jre-alpine
 RUN addgroup -S app && adduser -S app -G app

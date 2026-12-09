@@ -131,6 +131,12 @@ class RiskRadarIntegrationTest extends InsightIntegrationTest {
         assertThat(red.get(0).get("fullName").asText()).startsWith("student");
         assertThat(red.get(0).get("reasons")).isNotEmpty();
 
+        JsonNode dashboard = data(mockMvc.perform(get("/api/v1/dashboard/teacher")
+                        .header(HttpHeaders.AUTHORIZATION, fx.bearer(teacher, Role.TEACHER)))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(dashboard.get("atRisk").get(0).get("fullName").asText()).startsWith("student");
+        assertThat(dashboard.get("atRisk").get(0).get("groupName").asText()).isNotBlank();
+
         JsonNode foreign = data(mockMvc.perform(get("/api/v1/risk/students")
                         .header(HttpHeaders.AUTHORIZATION, fx.bearer(otherTeacher, Role.TEACHER)))
                 .andExpect(status().isOk()).andReturn());

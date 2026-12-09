@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import uz.educentor.common.tracing.TraceParentSource;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -21,6 +22,12 @@ public class OutboxEventPublisher implements EventPublisher {
     private final ObjectMapper objectMapper;
     private final Clock clock;
     private final String producer;
+    private final TraceParentSource traceParents;
+
+    public OutboxEventPublisher(OutboxEventRepository repository, ObjectMapper objectMapper, Clock clock,
+                                String producer) {
+        this(repository, objectMapper, clock, producer, TraceParentSource.none());
+    }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
@@ -36,7 +43,8 @@ public class OutboxEventPublisher implements EventPublisher {
                 event.aggregateId(),
                 objectMapper.valueToTree(event.payload()));
         repository.save(new OutboxEvent(
-                eventId, event.topic(), event.key(), event.eventType(), serialize(envelope), now));
+                eventId, event.topic(), event.key(), event.eventType(), serialize(envelope), now,
+                traceParents.current().orElse(null)));
     }
 
     private String serialize(EventEnvelope envelope) {

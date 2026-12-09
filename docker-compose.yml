@@ -1,10 +1,29 @@
-# EDU_Centor infrastructure.
-#   copy .env.example .env      (then edit .env)
-#   docker compose up -d
+# EDU_Centor: infrastructure and all services.
+#   copy .env.example .env                               (then edit .env)
+#   docker compose up -d --build                         everything (gateway: http://localhost:8080)
+#   docker compose --profile seed run --rm dev-seeder    demo data (once, after the services are healthy)
+#   docker compose up -d redis kafka kafka-ui minio zipkin mailhog   infrastructure only (services from IntelliJ)
 # PostgreSQL is NOT here: it runs on the host computer (database edu_Center, one schema per service, ADR 0004).
-# Ports are bound to 127.0.0.1 so only this computer can reach them (services run from IntelliJ, "dev" profile).
-# Application services are added in phase 8; then only the gateway port stays public (NFR-13).
-# They reach the host database through DB_HOST=host.docker.internal (extra_hosts: host-gateway on Linux).
+# Services reach it through DB_HOST=host.docker.internal (extra_hosts: host-gateway on Linux).
+# Only the gateway port is public (NFR-13); infrastructure ports are bound to 127.0.0.1 for local development.
+
+x-service: &service
+  env_file: .env
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  restart: unless-stopped
+
+x-service-env: &service-env
+  SPRING_PROFILES_ACTIVE: docker
+  DB_HOST: host.docker.internal
+  ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
+  JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75 -XX:+UseSerialGC
+
+x-service-deps: &service-deps
+  kafka:
+    condition: service_healthy
+  zipkin:
+    condition: service_started
 
 name: edu-centor
 
@@ -110,6 +129,195 @@ services:
       timeout: 5s
       retries: 20
     restart: unless-stopped
+
+  auth-service:
+    <<: *service
+    build:
+      context: .
+      dockerfile: auth-service/Dockerfile
+    image: edu-centor/auth-service
+    container_name: edu-auth
+    environment:
+      <<: *service-env
+    depends_on:
+      <<: *service-deps
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health/readiness | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  academic-service:
+    <<: *service
+    build:
+      context: .
+      dockerfile: academic-service/Dockerfile
+    image: edu-centor/academic-service
+    container_name: edu-academic
+    environment:
+      <<: *service-env
+    depends_on:
+      <<: *service-deps
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health/readiness | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  learning-service:
+    <<: *service
+    build:
+      context: .
+      dockerfile: learning-service/Dockerfile
+    image: edu-centor/learning-service
+    container_name: edu-learning
+    environment:
+      <<: *service-env
+    depends_on:
+      <<: *service-deps
+      minio:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health/readiness | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  media-service:
+    <<: *service
+    build:
+      context: .
+      dockerfile: media-service/Dockerfile
+    image: edu-centor/media-service
+    container_name: edu-media
+    environment:
+      <<: *service-env
+    depends_on:
+      <<: *service-deps
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8084/actuator/health/readiness | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  billing-service:
+    <<: *service
+    build:
+      context: .
+      dockerfile: billing-service/Dockerfile
+    image: edu-centor/billing-service
+    container_name: edu-billing
+    environment:
+      <<: *service-env
+    depends_on:
+      <<: *service-deps
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8085/actuator/health/readiness | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  insight-service:
+    <<: *service
+    build:
+      context: .
+      dockerfile: insight-service/Dockerfile
+    image: edu-centor/insight-service
+    container_name: edu-insight
+    environment:
+      <<: *service-env
+    depends_on:
+      <<: *service-deps
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8086/actuator/health/readiness | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  notification-service:
+    <<: *service
+    build:
+      context: .
+      dockerfile: notification-service/Dockerfile
+    image: edu-centor/notification-service
+    container_name: edu-notification
+    environment:
+      <<: *service-env
+    depends_on:
+      <<: *service-deps
+      mailhog:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8087/actuator/health/readiness | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  api-gateway:
+    <<: *service
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    image: edu-centor/api-gateway
+    container_name: edu-gateway
+    environment:
+      <<: *service-env
+    ports:
+      - "8080:8080"
+    depends_on:
+      redis:
+        condition: service_healthy
+      zipkin:
+        condition: service_started
+      auth-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health/readiness | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  # Demo data: docker compose --profile seed run --rm dev-seeder
+  dev-seeder:
+    <<: *service
+    build:
+      context: .
+      dockerfile: dev-seeder/Dockerfile
+    image: edu-centor/dev-seeder
+    container_name: edu-dev-seeder
+    profiles: ["seed"]
+    restart: "no"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      academic-service:
+        condition: service_healthy
+      learning-service:
+        condition: service_healthy
+      media-service:
+        condition: service_healthy
+      billing-service:
+        condition: service_healthy
+      insight-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
 
 volumes:
   redis-data:

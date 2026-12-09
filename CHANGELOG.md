@@ -2,7 +2,25 @@
 
 Format [Keep a Changelog](https://keepachangelog.com/) asosida, versiyalash [SemVer](https://semver.org/) bo'yicha.
 
-## [0.7.0] - 2026-12-09
+## [0.8.0] - 2026-12-09
+
+### Added
+- OpenTelemetry tracing (Micrometer) va Zipkin eksporti barcha servislar va gateway'da. Trace outbox orqali Kafka consumer'larigacha davom etadi (`outbox_events.trace_parent`, `traceparent` sarlavhasi).
+- `api-gateway`: har servis uchun Resilience4j circuit breaker va vaqt chegarasi, `503` fallback javobi.
+- `notification-service`: Telegram Bot API uchun retry va circuit breaker, vaqt chegaralari; xato matnida token bo'lmaydi.
+- `billing-service`: `POST /api/v1/billing/charges?period=` va `POST /api/v1/billing/statuses/recalculate` (ADMIN).
+- `dev-seeder` moduli: 3 yo'nalish, 27 o'quvchi, ota-onalar, darslar, davomat, vazifalar, baholar, test, video, to'lovlar va qarzdorlar; compose'da `--profile seed`.
+- To'liq `docker-compose.yml`: 8 ta servis va seeder, faqat gateway porti ochiq, healthcheck'lar; `.dockerignore`.
+- JaCoCo: service va domain qatlamlari uchun 70% qamrov tekshiruvi.
+- Testlar: Kafka bilan DLT testi, gateway fallback, Telegram retry, outbox `traceparent`.
+- ADR 0010.
+
+### Changed
+- Dockerfile'lar umumiy build bosqichi bilan (BuildKit bir marta yig'adi).
+- CI: Maven kesh `restore-keys` bilan, Maven Central uchun qayta urinish, Docker image'larni yig'ish.
+- Dashboardlardagi xavf ro'yxatida o'quvchi va guruh nomlari.
+
+ - 2026-12-09
 
 ### Added
 - `notification-service`: ilova ichidagi xabarlar (ro'yxat, o'qilmaganlar soni, o'qildi belgisi), Telegram bot bilan bog'lash (bir martalik kod, webhook secret token bilan), email (MailHog dev'da).

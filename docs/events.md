@@ -17,7 +17,7 @@ Har voqeaning `payload` maydonlari tegishli bosqichda shu yerga yoziladi.
 }
 ```
 
-Kafka kaliti: `studentId` yoki `aggregateId`. Qayta ishlab bo'lmagan xabarlar `<topic>.DLT` ga tushadi.
+Kafka kaliti: `studentId` yoki `aggregateId`. Qayta ishlab bo'lmagan xabarlar 3 urinishdan keyin `<topic>.DLT` ga tushadi. Xabar sarlavhasida `traceparent` (W3C) bo'lishi mumkin: u voqeani yaratgan so'rovning trace'i, consumer shu trace'ni davom ettiradi (ADR 0010).
 
 ## Topiclar
 

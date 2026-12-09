@@ -46,8 +46,18 @@ public class OutboxEvent {
     @Column(name = "published_at")
     private Instant publishedAt;
 
+    /** W3C traceparent of the request that stored the event; null when tracing is off. */
+    @Column(name = "trace_parent", updatable = false)
+    private String traceParent;
+
     public OutboxEvent(UUID id, String topic, String messageKey, String eventType,
                        String envelope, Instant createdAt) {
+        this(id, topic, messageKey, eventType, envelope, createdAt, null);
+    }
+
+    public OutboxEvent(UUID id, String topic, String messageKey, String eventType,
+                       String envelope, Instant createdAt, String traceParent) {
+        this.traceParent = traceParent;
         this.id = id;
         this.topic = topic;
         this.messageKey = messageKey;

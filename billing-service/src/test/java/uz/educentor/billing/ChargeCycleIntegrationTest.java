@@ -17,6 +17,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -126,5 +127,35 @@ class ChargeCycleIntegrationTest extends BillingIntegrationTest {
         mockMvc.perform(get("/api/v1/payments/debtors").param("groupId", groupId.toString()).param("minDays", "9")
                         .header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(jsonPath("$.data.content", hasSize(0)));
+    }
+
+    @Test
+    void adminRunsPastChargesAndStatusesByHand_futurePeriodRejected_teacherForbidden() throws Exception {
+        setToday(LocalDate.of(2026, 11, 15));
+        UUID teacher = user(Role.TEACHER);
+        UUID groupId = group(teacher);
+        UUID student = user(Role.STUDENT);
+        UUID enrollment = enroll(groupId, student, "ACTIVE", LocalDate.of(2026, 9, 1));
+
+        mockMvc.perform(post("/api/v1/billing/charges").param("period", "2026-09")
+                        .header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.created").value(1));
+        mockMvc.perform(post("/api/v1/billing/charges").param("period", "2026-09")
+                        .header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(jsonPath("$.data.created").value(0));
+        mockMvc.perform(post("/api/v1/billing/charges").param("period", "2026-12")
+                        .header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/v1/billing/statuses/recalculate").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.changed").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)));
+        assertThat(charges.findByEnrollmentIdAndPeriod(enrollment, "2026-09")).get()
+                .satisfies(c -> assertThat(c.getStatus()).isEqualTo(PaymentStatus.OVERDUE));
+
+        mockMvc.perform(post("/api/v1/billing/statuses/recalculate")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(teacher, Role.TEACHER)))
+                .andExpect(status().isForbidden());
     }
 }

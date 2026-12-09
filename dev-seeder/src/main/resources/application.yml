@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: dev-seeder
+  config:
+    # Run from the project root (IntelliJ "dev-seeder"): passwords come from .env.
+    import: optional:file:.env[.properties]
+  main:
+    web-application-type: none
+    banner-mode: "off"
+
+# Services are called directly (no gateway rate limits). Inside docker compose the docker profile points at the
+# container names.
+educentor:
+  seed:
+    services:
+      auth: http://localhost:8081
+      academic: http://localhost:8082
+      learning: http://localhost:8083
+      media: http://localhost:8084
+      billing: http://localhost:8085
+      insight: http://localhost:8086
+    admin-login: "+998900000001"
+    admin-password: ${SEED_ADMIN_PASSWORD:}
+    # Password of every demo account (teachers, students, parents); set DEMO_PASSWORD in .env.
+    demo-password: ${DEMO_PASSWORD:}
+    zone: Asia/Tashkent
+    # How long to wait for data to reach other services through Kafka.
+    patience: 120s
+
+---
+spring:
+  config:
+    activate:
+      on-profile: docker
+
+educentor:
+  seed:
+    services:
+      auth: http://auth-service:8081
+      academic: http://academic-service:8082
+      learning: http://learning-service:8083
+      media: http://media-service:8084
+      billing: http://billing-service:8085
+      insight: http://insight-service:8086

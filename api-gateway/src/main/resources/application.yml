@@ -33,6 +33,10 @@ spring:
               predicates:
                 - Path=/api/v1/auth/login
               filters:
+                - name: CircuitBreaker
+                  args:
+                    name: auth
+                    fallbackUri: forward:/fallback/auth
                 - name: RequestRateLimiter
                   args:
                     key-resolver: "#{@ipKeyResolver}"
@@ -45,6 +49,10 @@ spring:
               predicates:
                 - Path=/api/v1/auth/**,/api/v1/users/**
               filters:
+                - name: CircuitBreaker
+                  args:
+                    name: auth
+                    fallbackUri: forward:/fallback/auth
                 - name: RequestRateLimiter
                   args:
                     # 100 requests per minute per user (5 tokens/s refill, 3 tokens per request, burst 300).
@@ -59,6 +67,10 @@ spring:
               predicates:
                 - Path=/api/v1/groups/*/assignments,/api/v1/groups/*/grades,/api/v1/groups/*/gradebook,/api/v1/assignments/**,/api/v1/submissions/**,/api/v1/quizzes/**,/api/v1/attempts/**,/api/v1/grades/**,/api/v1/students/*/grades
               filters:
+                - name: CircuitBreaker
+                  args:
+                    name: learning
+                    fallbackUri: forward:/fallback/learning
                 - name: RequestRateLimiter
                   args:
                     key-resolver: "#{@userKeyResolver}"
@@ -72,6 +84,10 @@ spring:
               predicates:
                 - Path=/api/v1/groups/*/materials,/api/v1/groups/*/videos,/api/v1/materials/**,/api/v1/videos/**
               filters:
+                - name: CircuitBreaker
+                  args:
+                    name: media
+                    fallbackUri: forward:/fallback/media
                 - name: RequestRateLimiter
                   args:
                     key-resolver: "#{@userKeyResolver}"
@@ -85,6 +101,10 @@ spring:
               predicates:
                 - Path=/api/v1/dashboard/**,/api/v1/groups/*/stats,/api/v1/students/*/stats,/api/v1/students/*/risk,/api/v1/reports/**,/api/v1/risk/**
               filters:
+                - name: CircuitBreaker
+                  args:
+                    name: insight
+                    fallbackUri: forward:/fallback/insight
                 - name: RequestRateLimiter
                   args:
                     key-resolver: "#{@userKeyResolver}"
@@ -104,6 +124,10 @@ spring:
               predicates:
                 - Path=/api/v1/notifications/**,/api/v1/telegram/**
               filters:
+                - name: CircuitBreaker
+                  args:
+                    name: notification
+                    fallbackUri: forward:/fallback/notification
                 - name: RequestRateLimiter
                   args:
                     key-resolver: "#{@userKeyResolver}"
@@ -117,6 +141,10 @@ spring:
               predicates:
                 - Path=/api/v1/subjects/**,/api/v1/grading-schemes/**,/api/v1/courses/**,/api/v1/groups/**,/api/v1/enrollments/**,/api/v1/lessons/**,/api/v1/students/*/attendance
               filters:
+                - name: CircuitBreaker
+                  args:
+                    name: academic
+                    fallbackUri: forward:/fallback/academic
                 - name: RequestRateLimiter
                   args:
                     key-resolver: "#{@userKeyResolver}"
@@ -128,8 +156,12 @@ spring:
               uri: ${educentor.services.billing}
               order: 10
               predicates:
-                - Path=/api/v1/payments/**,/api/v1/tariffs/**,/api/v1/discounts/**,/api/v1/students/*/payments,/api/v1/students/*/payment-calendar,/api/v1/students/*/debt
+                - Path=/api/v1/payments/**,/api/v1/billing/**,/api/v1/tariffs/**,/api/v1/discounts/**,/api/v1/students/*/payments,/api/v1/students/*/payment-calendar,/api/v1/students/*/debt
               filters:
+                - name: CircuitBreaker
+                  args:
+                    name: billing
+                    fallbackUri: forward:/fallback/billing
                 - name: RequestRateLimiter
                   args:
                     key-resolver: "#{@userKeyResolver}"
@@ -180,6 +212,29 @@ spring:
               filters:
                 - SetPath=/v3/api-docs
 
+# Gateway -> service calls (NFR-08): a service that keeps failing or timing out is cut off for a while and the
+# client gets 503 at once instead of waiting. Uploads (learning, media) get longer time limits.
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        slow-call-duration-threshold: 5s
+        slow-call-rate-threshold: 80
+        wait-duration-in-open-state: 15s
+        permitted-number-of-calls-in-half-open-state: 3
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 15s
+    instances:
+      learning:
+        timeout-duration: 2m
+      media:
+        timeout-duration: 15m
+
 educentor:
   jwt:
     issuer: edu-centor
@@ -212,6 +267,13 @@ springdoc:
         url: /v3/api-docs/notification
 
 management:
+  tracing:
+    sampling:
+      # Every request is traced (demo scale); lower it in production.
+      probability: ${TRACING_SAMPLING:1.0}
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_ENDPOINT:http://localhost:9411/api/v2/spans}
   endpoints:
     web:
       exposure:

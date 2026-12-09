@@ -1,7 +1,9 @@
 package uz.educentor.common.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.micrometer.tracing.Tracer;
 import org.apache.kafka.common.TopicPartition;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -23,6 +25,8 @@ import uz.educentor.common.messaging.OutboxEventPublisher;
 import uz.educentor.common.messaging.OutboxEventRepository;
 import uz.educentor.common.messaging.OutboxProperties;
 import uz.educentor.common.messaging.OutboxRelay;
+import uz.educentor.common.tracing.MicrometerTraceParentSource;
+import uz.educentor.common.tracing.TraceParentSource;
 import uz.educentor.common.messaging.ProcessedEventRepository;
 import uz.educentor.common.messaging.Topics;
 
@@ -49,8 +53,16 @@ public class CommonMessagingAutoConfiguration {
     @ConditionalOnMissingBean(EventPublisher.class)
     public OutboxEventPublisher outboxEventPublisher(OutboxEventRepository repository, ObjectMapper objectMapper,
                                                      Clock clock,
-                                                     @Value("${spring.application.name}") String producer) {
-        return new OutboxEventPublisher(repository, objectMapper, clock, producer);
+                                                     @Value("${spring.application.name}") String producer,
+                                                     TraceParentSource traceParents) {
+        return new OutboxEventPublisher(repository, objectMapper, clock, producer, traceParents);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public TraceParentSource traceParentSource(ObjectProvider<Tracer> tracer) {
+        Tracer current = tracer.getIfAvailable();
+        return current == null ? TraceParentSource.none() : new MicrometerTraceParentSource(current);
     }
 
     @Bean

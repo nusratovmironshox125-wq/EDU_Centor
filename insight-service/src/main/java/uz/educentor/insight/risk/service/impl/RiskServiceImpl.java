@@ -135,7 +135,8 @@ public class RiskServiceImpl implements RiskService {
     @Transactional(readOnly = true)
     public Map<UUID, Map<UUID, RiskRow>> latestOf(Collection<UUID> groupIds) {
         Map<UUID, Map<UUID, RiskRow>> result = new HashMap<>();
-        repository.latest(groupIds).forEach(row ->
+        // Named, so dashboards show who is at risk without another lookup.
+        named(repository.latest(groupIds)).forEach(row ->
                 result.computeIfAbsent(row.studentId(), k -> new HashMap<>()).put(row.groupId(), row));
         return result;
     }

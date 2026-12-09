@@ -4,7 +4,7 @@ O'quv markazini boshqarish platformasi: ingliz tili, matematika, IT va boshqa yo
 
 To'liq texnik topshiriq: [TZ.md](TZ.md).
 
-> **Holat:** 1-bosqich (`v0.1.0`) — autentifikatsiya va API gateway.
+> **Holat:** 8-bosqich (`v0.8.0`) — barcha backend servislari, to'liq Docker Compose, Zipkin kuzatuvi, Resilience4j va demo ma'lumotlar. Keyingi bosqich: React frontend.
 
 ## Arxitektura
 
@@ -67,6 +67,22 @@ Java 21 · Spring Boot 3.5 · Spring Cloud 2025.0 · Spring Security + JWT · Sp
 | Zipkin | http://localhost:9411 |
 | MailHog | http://localhost:8025 |
 
+### Hammasini Docker'da ishga tushirish
+
+```bat
+cd D:\PROJECT\EDU_Centor
+copy .env.example .env
+rem .env: DB_USERNAME, DB_PASSWORD, JWT_SECRET, MinIO paroli, SEED_ADMIN_PASSWORD va DEMO_PASSWORD
+docker compose up -d --build
+docker compose ps
+docker compose --profile seed run --rm dev-seeder
+```
+
+- Birinchi `--build` loyihani Docker ichida bir marta yig'adi (bir necha daqiqa). Servislar kompyuterdagi PostgreSQL'ga `host.docker.internal` orqali ulanadi.
+- Tashqariga faqat gateway ochiq: http://localhost:8080 (Swagger: http://localhost:8080/swagger-ui.html). Infratuzilma portlari faqat `127.0.0.1` da.
+- `dev-seeder` demo ma'lumotlarni servislarning API'lari orqali yuklaydi (pastdagi jadval). Qayta ishga tushirilsa hech narsa qo'shmaydi.
+- Faqat infratuzilma kerak bo'lsa (servislar IntelliJ'dan): `docker compose up -d redis kafka kafka-ui minio zipkin mailhog`.
+
 Servislarni IntelliJ'dan ishga tushirish: `pom.xml` → *Open as Project*, so'ng yuqoridagi ro'yxatdan `auth-service` kabi konfiguratsiyani yoki hammasini birga — **All services** ni tanlang. Konfiguratsiyalar `dev` profili bilan va loyiha ildizida ishlaydi; maxfiy qiymatlar `.env` faylidan o'qiladi.
 
 ## Testlar
@@ -83,6 +99,7 @@ Integratsion testlar uchun Docker Desktop yoqilgan bo'lishi kerak. Testlar haqiq
 pom.xml              parent POM
 common-lib/          umumiy kutubxona
 api-gateway/ …       servislar (har birida Dockerfile, application*.yml, db/migration)
+dev-seeder/          demo ma'lumotlarni API orqali yuklovchi dastur
 docs/                arxitektura, voqealar, ADR
 .run/                IntelliJ run konfiguratsiyalari
 ```
@@ -98,6 +115,20 @@ docs/                arxitektura, voqealar, ADR
 | Akkaunt | Login | Parol |
 |---|---|---|
 | Admin (dev/docker profilida avtomatik yaratiladi) | `+998900000001` | `.env` dagi `SEED_ADMIN_PASSWORD` |
+
+### Demo ma'lumotlar (`dev-seeder`)
+
+Uchta yo'nalish, har birida bitta guruh: o'quvchilar ikki oy oldin qo'shilgan, so'nggi 4 haftadagi darslar va davomat, 3 ta o'tgan va 1 ta keyingi vazifa (topshirish va baholar bilan), oraliq imtihon, YouTube video, Java guruhida test. To'lovlar: ko'pchilik to'liq to'lagan, ikkitasi faqat birinchi oyni to'lagan (qarzdor), har guruhning birinchi o'quvchisi umuman to'lamagan va so'nggi 3 darsni qoldirgan (xavf radarida `RED`).
+
+Barcha demo akkauntlarning paroli: `.env` dagi `DEMO_PASSWORD`. Email manzillar `@demo.educentor.uz` (xatlar MailHog'da).
+
+| Guruh (sxema) | Ustoz | O'quvchilar | `RED` o'quvchi | Qarzdorlar |
+|---|---|---|---|---|
+| IELTS-B1-01 (CEFR) | `+998901000001` | `+998902000001` … `+998902000009` | `+998902000001` | `+998902000002`, `+998902000003` |
+| MATH-01 (100 ball) | `+998901000002` | `+998902000010` … `+998902000019` | `+998902000010` | `+998902000011`, `+998902000012` |
+| JAVA-01 (o'tdi/o'tmadi) | `+998901000003` | `+998902000020` … `+998902000027` | `+998902000020` | `+998902000021`, `+998902000022` |
+
+Ota-ona raqami o'quvchinikidagi `2` o'rniga `3` bilan: o'quvchi `+998902000005` → ota-onasi `+998903000005`. IELTS guruhida bitta bo'sh o'rin qoldirilgan (demo senariysining 2-qadami uchun).
 
 Token muddatlari: access 15 daqiqa, refresh 7 kun. Refresh token har ishlatilganda almashtiriladi; eski token qayta ishlatilsa, foydalanuvchining barcha refresh tokenlari bekor qilinadi.
 
@@ -260,6 +291,15 @@ O'qituvchi, o'quvchi va ota-ona ma'lumotlari academic-service'ga `edu.user` voqe
 - Token bo'lmasa servis ishlayveradi: Telegram xabarlari faqat logga yoziladi (holat `SKIPPED`). Email ham shunday: dev'da MailHog (`localhost:1025`, veb `localhost:8025`) ushlaydi, pochta serveri bo'lmasa xabar logga yoziladi.
 - Yuborish asinxron (`notificationExecutor`), natija har xabarda saqlanadi: `SENT`, `SKIPPED` yoki `FAILED` (xato matni bilan). Bir voqea ikki marta kelsa xabar bir marta ketadi.
 - Batafsil qarorlar: ADR 0009.
+
+## Kuzatuv va barqarorlik (8-bosqich)
+
+- **Zipkin** (http://localhost:9411): so'rov gateway'dan servisgacha, so'ng Kafka orqali boshqa servislargacha bitta trace bo'lib ko'rinadi. Outbox yozuvi so'rovning `traceparent` qiymatini saqlaydi va relay uni Kafka sarlavhasiga qo'yadi, shuning uchun keyinroq yuborilgan voqea ham o'sha trace'ga ulanadi. Masalan, davomat belgilash: `api-gateway → academic-service → insight-service, notification-service`. Ulush: `.env` dagi `TRACING_SAMPLING`.
+- **Resilience4j:** gateway har servis uchun circuit breaker va vaqt chegarasi qo'yadi (odatda 15 s; fayl yuklash uchun learning 2 daqiqa, media 15 daqiqa). Servis ishlamasa yoki circuit ochiq bo'lsa, mijoz darhol `503` va umumiy JSON javob oladi. Telegram Bot API chaqiruvlari tarmoq xatosi va 5xx/429 da 3 marta qayta urinadi, ko'p xatoda bir daqiqaga to'xtatiladi; 4xx (bot bloklangan) qayta urinilmaydi.
+- **DLT:** o'qib bo'lmaydigan Kafka xabari 3 marta (1, 2, 4 s) qayta urinadi, so'ng `<topic>.DLT` ga o'tadi va keyingi xabarlarni to'sib qo'ymaydi.
+- **JaCoCo:** `mvnw.cmd verify` har modulda service va domain qatlamlarining qatorlar qamrovini tekshiradi, 70% dan past bo'lsa build yiqiladi.
+- **Billing ishlarini qo'lda ishga tushirish** (ADMIN): `POST /api/v1/billing/charges?period=YYYY-MM` (o'tgan yoki joriy oy) va `POST /api/v1/billing/statuses/recalculate`. Ikkalasini qayta chaqirish xavfsiz.
+- Batafsil qarorlar: ADR 0010.
 
 ## Xavfsizlik
 

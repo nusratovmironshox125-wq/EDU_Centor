@@ -13,6 +13,7 @@ import uz.educentor.billing.payment.service.PaymentService;
 import uz.educentor.common.groupreplica.EnrollmentReplicaChanged;
 import uz.educentor.common.groupreplica.GroupDirectory;
 import uz.educentor.common.groupreplica.GroupStudent;
+import uz.educentor.common.exception.BusinessException;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -44,6 +45,9 @@ public class BillingCycleServiceImpl implements BillingCycleService {
 
     @Override
     public int createMonthlyCharges(YearMonth period) {
+        if (period.isAfter(calendar.currentPeriod())) {
+            throw new BusinessException("Charges cannot be created for a future period " + period);
+        }
         int created = 0;
         for (GroupStudent enrollment : groups.enrollmentsWithStatus(ACTIVE)) {
             if (YearMonth.from(enrollment.getJoinedAt()).isAfter(period)) {

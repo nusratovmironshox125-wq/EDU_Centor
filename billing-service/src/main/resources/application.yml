@@ -36,6 +36,9 @@ spring:
     schemas: billing
     default-schema: billing
   kafka:
+    listener:
+      # Continues the trace stored with the outbox row (traceparent header).
+      observation-enabled: true
     producer:
       acks: all
       properties:
@@ -61,6 +64,13 @@ educentor:
     status-cron: "0 30 0 * * *"
 
 management:
+  tracing:
+    sampling:
+      # Every request is traced (demo scale); lower it in production.
+      probability: ${TRACING_SAMPLING:1.0}
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_ENDPOINT:http://localhost:9411/api/v2/spans}
   endpoints:
     web:
       exposure:

@@ -36,6 +36,9 @@ spring:
     schemas: notification
     default-schema: notification
   kafka:
+    listener:
+      # Continues the trace stored with the outbox row (traceparent header).
+      observation-enabled: true
     producer:
       acks: all
       properties:
@@ -74,7 +77,34 @@ educentor:
     email:
       from: ${MAIL_FROM:no-reply@educentor.local}
 
+# Bot API calls (NFR-08): retry network errors and 5xx/429 with back-off; after many failures stop calling for a
+# minute (messages are marked FAILED meanwhile, other channels are not affected).
+resilience4j:
+  retry:
+    instances:
+      telegram:
+        max-attempts: 3
+        wait-duration: 500ms
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+        retry-exception-predicate: uz.educentor.notification.telegram.client.TelegramRetryPredicate
+  circuitbreaker:
+    instances:
+      telegram:
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 60s
+        ignore-exception-predicate: uz.educentor.notification.telegram.client.TelegramClientErrorPredicate
+
 management:
+  tracing:
+    sampling:
+      # Every request is traced (demo scale); lower it in production.
+      probability: ${TRACING_SAMPLING:1.0}
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_ENDPOINT:http://localhost:9411/api/v2/spans}
   endpoints:
     web:
       exposure:

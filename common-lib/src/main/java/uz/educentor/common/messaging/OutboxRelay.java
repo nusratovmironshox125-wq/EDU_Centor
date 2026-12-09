@@ -2,10 +2,13 @@ package uz.educentor.common.messaging;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.kafka.clients.producer.ProducerRecord;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.annotation.Transactional;
+import uz.educentor.common.tracing.TraceParentSource;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -38,9 +41,19 @@ public class OutboxRelay {
         }
     }
 
+    /** Carries the stored traceparent so the consumer's span joins the original request's trace. */
+    private static ProducerRecord<String, String> record(OutboxEvent event) {
+        ProducerRecord<String, String> record = new ProducerRecord<>(event.getTopic(), event.getMessageKey(),
+                event.getEnvelope());
+        if (event.getTraceParent() != null) {
+            record.headers().add(TraceParentSource.HEADER, event.getTraceParent().getBytes(StandardCharsets.UTF_8));
+        }
+        return record;
+    }
+
     private boolean send(OutboxEvent event) {
         try {
-            kafkaTemplate.send(event.getTopic(), event.getMessageKey(), event.getEnvelope())
+            kafkaTemplate.send(record(event))
                     .get(properties.sendTimeout().toMillis(), TimeUnit.MILLISECONDS);
             return true;
         } catch (InterruptedException ex) {

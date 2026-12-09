@@ -69,6 +69,15 @@ public class SubmissionController {
         return responses.ok(submissions.list(assignmentId, late, graded));
     }
 
+    @Operation(summary = "Own submissions of the current student for an assignment (every version, oldest first)")
+    @ApiResponses({@ApiResponse(responseCode = "200", description = "OK"),
+            @ApiResponse(responseCode = "403", description = "Not a member of the group")})
+    @PreAuthorize("hasRole('STUDENT')")
+    @GetMapping("/assignments/{assignmentId}/submissions/mine")
+    public uz.educentor.common.api.ApiResponse<List<SubmissionResponse>> mine(@PathVariable UUID assignmentId) {
+        return responses.ok(submissions.mine(assignmentId));
+    }
+
     @Operation(summary = "Download the file of a submission")
     @ApiResponses({@ApiResponse(responseCode = "200", description = "File"),
             @ApiResponse(responseCode = "403", description = "Not your submission"),

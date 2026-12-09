@@ -61,6 +61,16 @@ class QuizIntegrationTest extends LearningIntegrationTest {
         mockMvc.perform(get("/api/v1/quizzes/" + quiz.get("id").asText())
                         .header(HttpHeaders.AUTHORIZATION, teacherBearer))
                 .andExpect(jsonPath("$.data.questions[0].options[0].correct").exists());
+
+        String assignmentId = quiz.get("assignmentId").asText();
+        mockMvc.perform(get("/api/v1/assignments/" + assignmentId + "/quiz")
+                        .header(HttpHeaders.AUTHORIZATION, studentBearer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(quiz.get("id").asText()))
+                .andExpect(content().string(not(containsString("correct"))));
+        mockMvc.perform(get("/api/v1/assignments/" + UUID.randomUUID() + "/quiz")
+                        .header(HttpHeaders.AUTHORIZATION, studentBearer))
+                .andExpect(status().isNotFound());
     }
 
     @Test

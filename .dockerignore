@@ -8,5 +8,5 @@
 *.iml
 **/target
 **/node_modules
-frontend/dist
+frontend
 docs

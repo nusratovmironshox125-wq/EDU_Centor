@@ -4,7 +4,7 @@ O'quv markazini boshqarish platformasi: ingliz tili, matematika, IT va boshqa yo
 
 To'liq texnik topshiriq: [TZ.md](TZ.md).
 
-> **Holat:** 8-bosqich (`v0.8.0`) — barcha backend servislari, to'liq Docker Compose, Zipkin kuzatuvi, Resilience4j va demo ma'lumotlar. Keyingi bosqich: React frontend.
+> **Holat:** `v1.0.0` — barcha 9 bosqich tayyor: backend servislari, React veb-ilova, to'liq Docker Compose, Zipkin kuzatuvi va demo ma'lumotlar.
 
 ## Arxitektura
 
@@ -24,13 +24,14 @@ Spring Boot mikroservislari. Ma'lumotlar kompyuterdagi PostgreSQL'da: bitta `edu
 
 ## Texnologiyalar
 
-Java 21 · Spring Boot 3.5 · Spring Cloud 2025.0 · Spring Security + JWT · Spring Data JPA · Flyway · PostgreSQL 17 · Kafka 4 (KRaft) · Redis · MinIO · springdoc-openapi · MapStruct · Lombok · JUnit 5 · Testcontainers · JaCoCo · Docker Compose · GitHub Actions
+Java 21 · Spring Boot 3.5 · React 19 + Vite + TypeScript · Spring Cloud 2025.0 · Spring Security + JWT · Spring Data JPA · Flyway · PostgreSQL 17 · Kafka 4 (KRaft) · Redis · MinIO · springdoc-openapi · MapStruct · Lombok · JUnit 5 · Testcontainers · JaCoCo · Docker Compose · GitHub Actions
 
 ## Talablar
 
 - JDK 21
 - PostgreSQL (kompyuterda o'rnatilgan, `localhost:5432`)
 - Docker Desktop (Docker Compose v2) — testlar ham Testcontainers orqali Docker'dan foydalanadi
+- Node.js 22 (faqat veb-ilovani Docker'siz ishga tushirish uchun)
 - Git, IntelliJ IDEA
 - Maven o'rnatish shart emas: loyihada Maven Wrapper (`mvnw.cmd`) bor
 
@@ -79,17 +80,47 @@ docker compose --profile seed run --rm dev-seeder
 ```
 
 - Birinchi `--build` loyihani Docker ichida bir marta yig'adi (bir necha daqiqa). Servislar kompyuterdagi PostgreSQL'ga `host.docker.internal` orqali ulanadi.
-- Tashqariga faqat gateway ochiq: http://localhost:8080 (Swagger: http://localhost:8080/swagger-ui.html). Infratuzilma portlari faqat `127.0.0.1` da.
+- Veb-ilova: **http://localhost:3000** (demo akkauntlar pastdagi jadvalda). Gateway: http://localhost:8080 (Swagger: http://localhost:8080/swagger-ui.html). Infratuzilma portlari faqat `127.0.0.1` da.
 - `dev-seeder` demo ma'lumotlarni servislarning API'lari orqali yuklaydi (pastdagi jadval). Qayta ishga tushirilsa hech narsa qo'shmaydi.
 - Faqat infratuzilma kerak bo'lsa (servislar IntelliJ'dan): `docker compose up -d redis kafka kafka-ui minio zipkin mailhog`.
 
 Servislarni IntelliJ'dan ishga tushirish: `pom.xml` → *Open as Project*, so'ng yuqoridagi ro'yxatdan `auth-service` kabi konfiguratsiyani yoki hammasini birga — **All services** ni tanlang. Konfiguratsiyalar `dev` profili bilan va loyiha ildizida ishlaydi; maxfiy qiymatlar `.env` faylidan o'qiladi.
+
+## Veb-ilova (9-bosqich)
+
+`frontend/` papkasida. Backend (kamida gateway va kerakli servislar) `localhost:8080` da ishlab turgan bo'lsa:
+
+```bat
+cd D:\PROJECT\EDU_Centor\frontend
+npm ci
+npm run dev
+```
+
+http://localhost:3000 ni oching. Vite `/api` va `/ws` so'rovlarini gateway'ga uzatadi (boshqa manzil: `set GATEWAY_URL=http://host:8080`).
+
+| Buyruq | Vazifasi |
+|---|---|
+| `npm run dev` | ishlab chiqish serveri (3000-port) |
+| `npm run build` | tip tekshiruvi va `dist/` ga production build |
+| `npm test` | Vitest testlari |
+| `npm run api:generate` | `src/api/schema/*.ts` ni gateway'ning `/v3/api-docs/<servis>` hujjatlaridan qayta yaratish (backend API o'zgarganda) |
+
+Rollar bo'yicha sahifalar:
+
+- **Admin:** bosh sahifa, yo'nalish va kurslar, guruhlar (o'quvchi qo'shish, davomat, vazifalar, baholar, videolar), to'lov qabul qilish va PDF kvitansiya, qarzdorlar (Excel), xavf radari, xabarlar.
+- **Ustoz:** o'z guruhlari, davomat, vazifa va test tuzish, javoblarni baholash, baholar jurnali, video yuklash va ko'rish statistikasi, xavf radari.
+- **O'quvchi:** guruhlar, vazifaga javob yuborish, onlayn test, video darslar (to'xtagan joydan davom etadi), baholar, to'lovlar.
+- **Ota-ona:** farzand holati, baholar, to'lovlar, Telegram'ni ulash.
+
+Access token faqat xotirada, refresh token `localStorage` da saqlanadi; token muddati tugasa ilova uni o'zi yangilaydi (ADR 0011). Docker'da ilova nginx orqali beriladi va `/api`, `/ws` so'rovlarini `api-gateway` ga uzatadi.
 
 ## Testlar
 
 ```bat
 mvnw.cmd -B verify
 ```
+
+Veb-ilova testlari: `cd frontend && npm test`.
 
 Integratsion testlar uchun Docker Desktop yoqilgan bo'lishi kerak. Testlar haqiqiy `edu_Center` bazasiga tegmaydi, vaqtinchalik Testcontainers PostgreSQL'da ishlaydi. Qamrov hisobotlari: `<modul>\target\site\jacoco\index.html`.
 
@@ -100,6 +131,7 @@ pom.xml              parent POM
 common-lib/          umumiy kutubxona
 api-gateway/ …       servislar (har birida Dockerfile, application*.yml, db/migration)
 dev-seeder/          demo ma'lumotlarni API orqali yuklovchi dastur
+frontend/            React veb-ilova (Vite, TypeScript), Dockerfile + nginx
 docs/                arxitektura, voqealar, ADR
 .run/                IntelliJ run konfiguratsiyalari
 ```
@@ -182,6 +214,7 @@ O'qituvchi, o'quvchi va ota-ona ma'lumotlari academic-service'ga `edu.user` voqe
 | GET, PUT, DELETE | `/api/v1/assignments/{id}` | guruh a'zolari / TEACHER |
 | POST | `/api/v1/assignments/{id}/submissions` (multipart: `file`, `text` yoki `link`) | STUDENT |
 | GET | `/api/v1/assignments/{id}/submissions` (filtr: `late`, `graded`) | TEACHER, ADMIN |
+| GET | `/api/v1/assignments/{id}/submissions/mine` (barcha versiyalar, baho bilan) | STUDENT |
 | GET | `/api/v1/submissions/{id}/file` | TEACHER, STUDENT (o'zi) |
 | PUT | `/api/v1/submissions/{id}/grade` (`score`: 0 dan `maxScore` gacha) | TEACHER |
 | POST | `/api/v1/groups/{id}/grades` (imtihon bahosi, foizda) | TEACHER |
@@ -189,7 +222,7 @@ O'qituvchi, o'quvchi va ota-ona ma'lumotlari academic-service'ga `edu.user` voqe
 | GET | `/api/v1/students/{id}/grades` (filtr: `groupId`) | ADMIN, ustozi, o'zi, ota-onasi |
 | GET | `/api/v1/grades/{id}/history` | TEACHER, ADMIN |
 | POST | `/api/v1/assignments/{id}/quiz` | TEACHER |
-| GET | `/api/v1/quizzes/{id}` (o'quvchiga to'g'ri javoblarsiz) | TEACHER, STUDENT |
+| GET | `/api/v1/quizzes/{id}`, `/api/v1/assignments/{id}/quiz` (o'quvchiga to'g'ri javoblarsiz) | TEACHER, STUDENT |
 | POST | `/api/v1/quizzes/{id}/attempts` | STUDENT |
 | PUT | `/api/v1/attempts/{id}/answers` (avtomatik saqlash) | STUDENT |
 | POST | `/api/v1/attempts/{id}/submit` (takroriy chaqiruv o'sha natijani qaytaradi) | STUDENT |

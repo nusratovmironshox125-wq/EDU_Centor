@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Positive;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -79,6 +80,13 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.message").value("Malformed request"));
     }
 
+    @Test
+    void handle_unknownSortField_returns400() throws Exception {
+        mockMvc.perform(get("/bad-sort"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Malformed request"));
+    }
+
     record CapacityRequest(@Positive int capacity) {
     }
 
@@ -108,6 +116,11 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/boom")
         void boom() {
             throw new IllegalStateException("secret internals");
+        }
+
+        @GetMapping("/bad-sort")
+        void badSort() {
+            throw new InvalidDataAccessApiUsageException("Could not resolve attribute 'overdueDays'");
         }
 
         @PostMapping("/validate")

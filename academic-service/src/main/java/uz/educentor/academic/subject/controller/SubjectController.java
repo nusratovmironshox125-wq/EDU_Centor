@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
@@ -41,7 +42,7 @@ public class SubjectController {
     @ApiResponses(@ApiResponse(responseCode = "200", description = "OK"))
     @GetMapping
     public uz.educentor.common.api.ApiResponse<PageResponse<SubjectResponse>> list(
-            @RequestParam(required = false) String q, @PageableDefault(sort = "name") Pageable pageable) {
+            @RequestParam(required = false) String q, @ParameterObject @PageableDefault(sort = "name") Pageable pageable) {
         return responses.ok(PageResponse.from(subjects.search(q, pageable)));
     }
 

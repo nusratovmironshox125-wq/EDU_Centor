@@ -88,6 +88,17 @@ class AssignmentSubmissionIntegrationTest extends LearningIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.gradePercent").value(85.0));
 
+        // the student sees every own version with the grade
+        mockMvc.perform(get("/api/v1/assignments/" + assignmentId + "/submissions/mine")
+                        .header(HttpHeaders.AUTHORIZATION, studentBearer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data", hasSize(2)))
+                .andExpect(jsonPath("$.data[0].version").value(1))
+                .andExpect(jsonPath("$.data[1].gradePercent").value(85.0));
+        mockMvc.perform(get("/api/v1/assignments/" + assignmentId + "/submissions/mine")
+                        .header(HttpHeaders.AUTHORIZATION, support.bearer(support.user(Role.STUDENT), Role.STUDENT)))
+                .andExpect(status().isForbidden());
+
         JsonNode grades = support.data(mockMvc.perform(get("/api/v1/students/" + student + "/grades")
                         .header(HttpHeaders.AUTHORIZATION, studentBearer))
                 .andExpect(status().isOk()).andReturn());

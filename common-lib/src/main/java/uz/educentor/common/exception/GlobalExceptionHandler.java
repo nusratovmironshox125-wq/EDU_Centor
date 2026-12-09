@@ -4,7 +4,9 @@ import jakarta.validation.ConstraintViolationException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.data.mapping.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -83,7 +85,10 @@ public class GlobalExceptionHandler {
             HttpMessageNotReadableException.class,
             MissingRequestHeaderException.class,
             MissingServletRequestParameterException.class,
-            MethodArgumentTypeMismatchException.class
+            MethodArgumentTypeMismatchException.class,
+            // a sort on a field that does not exist (?sort=unknown,desc)
+            PropertyReferenceException.class,
+            InvalidDataAccessApiUsageException.class
     })
     public ResponseEntity<ApiResponse<Void>> handleMalformed(Exception ex) {
         log.debug("Malformed request: {}", ex.getMessage());

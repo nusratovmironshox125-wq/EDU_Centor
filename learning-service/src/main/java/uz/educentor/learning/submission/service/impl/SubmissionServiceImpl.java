@@ -102,6 +102,18 @@ public class SubmissionServiceImpl implements SubmissionService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<SubmissionResponse> mine(UUID assignmentId) {
+        AuthenticatedUser student = currentUser.current();
+        assignments.getVisible(assignmentId);
+        Map<UUID, GradeResponse> grade = grades.gradesOfSource(GradeSourceType.ASSIGNMENT, assignmentId,
+                List.of(student.id()));
+        return repository.findByAssignmentIdAndStudentIdOrderByVersionAsc(assignmentId, student.id()).stream()
+                .map(s -> toResponse(s, null, grade))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public StoredFile file(UUID submissionId) {
         Submission submission = getRequired(submissionId);
         AuthenticatedUser user = currentUser.current();

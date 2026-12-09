@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -78,7 +79,7 @@ public class PaymentController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
             @RequestParam(required = false) PaymentMethod method,
-            @PageableDefault(sort = "paidAt", direction = Sort.Direction.DESC) Pageable pageable) {
+            @ParameterObject @PageableDefault(sort = "paidAt", direction = Sort.Direction.DESC) Pageable pageable) {
         return responses.ok(PageResponse.from(payments.search(studentId, from, to, method, pageable)));
     }
 
@@ -110,7 +111,7 @@ public class PaymentController {
             @RequestParam(required = false) UUID groupId,
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth period,
             @RequestParam(defaultValue = "0") int minDays,
-            @PageableDefault(sort = {"period", "dueDate"}) Pageable pageable) {
+            @ParameterObject @PageableDefault(sort = {"period", "dueDate"}) Pageable pageable) {
         return responses.ok(PageResponse.from(reports.debtors(groupId, period, minDays, pageable)));
     }
 

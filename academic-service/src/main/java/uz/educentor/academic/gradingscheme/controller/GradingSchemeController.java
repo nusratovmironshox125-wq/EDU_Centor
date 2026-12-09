@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
@@ -35,7 +36,7 @@ public class GradingSchemeController {
     @ApiResponses(@ApiResponse(responseCode = "200", description = "OK"))
     @GetMapping
     public uz.educentor.common.api.ApiResponse<PageResponse<GradingSchemeResponse>> list(
-            @PageableDefault(sort = "name") Pageable pageable) {
+            @ParameterObject @PageableDefault(sort = "name") Pageable pageable) {
         return responses.ok(PageResponse.from(schemes.list(pageable)));
     }
 

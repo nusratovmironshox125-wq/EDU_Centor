@@ -15,6 +15,9 @@ public interface SubmissionService {
     /** Latest version of every student; optional filters on the late flag and on grading. */
     List<SubmissionResponse> list(UUID assignmentId, Boolean late, Boolean graded);
 
+    /** Every version the current student sent for an assignment, oldest first. */
+    List<SubmissionResponse> mine(UUID assignmentId);
+
     StoredFile file(UUID submissionId);
 
     SubmissionResponse grade(UUID submissionId, GradeSubmissionRequest request);

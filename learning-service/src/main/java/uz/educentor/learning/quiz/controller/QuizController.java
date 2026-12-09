@@ -58,6 +58,16 @@ public class QuizController {
         return responses.ok(quizzes.view(quizId));
     }
 
+    @Operation(summary = "Get the quiz of a QUIZ assignment. Students never get the correct answers")
+    @ApiResponses({@ApiResponse(responseCode = "200", description = "OK"),
+            @ApiResponse(responseCode = "403", description = "Not a member of the group"),
+            @ApiResponse(responseCode = "404", description = "No quiz for this assignment yet")})
+    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER', 'STUDENT')")
+    @GetMapping("/assignments/{assignmentId}/quiz")
+    public uz.educentor.common.api.ApiResponse<Object> getByAssignment(@PathVariable UUID assignmentId) {
+        return responses.ok(quizzes.viewByAssignment(assignmentId));
+    }
+
     @Operation(summary = "Start an attempt (or get the running one); the timer runs on the server")
     @ApiResponses({@ApiResponse(responseCode = "201", description = "Started"),
             @ApiResponse(responseCode = "409", description = "No attempts left")})

@@ -78,6 +78,8 @@ management:
         enabled: true
 
 springdoc:
+  # Typed frontend client (openapi-typescript) reads application/json responses.
+  default-produces-media-type: application/json
   api-docs:
     path: /v3/api-docs
   swagger-ui:

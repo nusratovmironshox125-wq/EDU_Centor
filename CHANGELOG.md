@@ -2,6 +2,27 @@
 
 Format [Keep a Changelog](https://keepachangelog.com/) asosida, versiyalash [SemVer](https://semver.org/) bo'yicha.
 
+## [1.0.0] - 2026-12-09
+
+### Added
+- `frontend/`: React 19 + Vite + TypeScript veb-ilova, o'zbek tilida, telefonda ham qulay (moslashuvchan menyu).
+  - Admin: bosh sahifa statistikasi, yo'nalish va kurslar, guruhlar (o'quvchi qo'shish), to'lov qabul qilish (Idempotency-Key bilan) va PDF kvitansiya, qarzdorlar (filtrlar, Excel eksport), xavf radari (qayta hisoblash), oylik hisob-kitobni qo'lda ishga tushirish.
+  - Ustoz: guruhlar, davomat jadvali, vazifa yaratish, javoblarni ko'rish va baholash, test tuzish, baholar jurnali va imtihon bahosi, video yuklash yoki havola qo'shish, video statistikasi (har daqiqada tomoshabinlar).
+  - O'quvchi: vazifaga javob yuborish (fayl, matn, havola) va versiyalar, onlayn test (taymer, avtomatik saqlash, vaqt tugasa avtomatik topshirish), video (YouTube, Vimeo yoki fayl) to'xtagan joydan davom etadi, baholar, to'lov kalendari va kvitansiyalar.
+  - Ota-ona: farzand(lar) bo'yicha bosh sahifa, baholar, to'lovlar, Telegram'ni ulash kodi.
+  - Xabarlar sahifasi va o'qilmaganlar soni; WebSocket (STOMP) orqali jonli yangilanish.
+  - Tiplangan API mijozlar gateway'ning OpenAPI hujjatlaridan yaratiladi (`npm run api:generate`).
+  - Vitest testlari (formatlash, token yangilash, kirish, test tuzish).
+- `frontend/Dockerfile` (Node build + nginx) va compose'da `frontend` servisi (http://localhost:3000); nginx `/api` va `/ws` ni gateway'ga uzatadi.
+- `learning-service`: `GET /api/v1/assignments/{assignmentId}/quiz` (o'quvchi vazifadan testni topadi) va `GET /api/v1/assignments/{assignmentId}/submissions/mine` (o'quvchining o'z javoblari).
+- CI: `frontend` job (build va testlar).
+- ADR 0011.
+
+### Changed
+- Swagger: sahifalash parametrlari `page`, `size`, `sort` bo'lib ko'rinadi; javoblar `application/json`.
+- Mavjud bo'lmagan maydon bo'yicha saralash (`?sort=...`) endi `500` emas, `400` qaytaradi.
+- Backend Dockerfile'lari Maven image'idan yig'iladi (Maven Wrapper yuklab olinmaydi).
+
 ## [0.8.0] - 2026-12-09
 
 ### Added
@@ -20,7 +41,7 @@ Format [Keep a Changelog](https://keepachangelog.com/) asosida, versiyalash [Sem
 - CI: Maven kesh `restore-keys` bilan, Maven Central uchun qayta urinish, Docker image'larni yig'ish.
 - Dashboardlardagi xavf ro'yxatida o'quvchi va guruh nomlari.
 
- - 2026-12-09
+## [0.7.0] - 2026-12-09
 
 ### Added
 - `notification-service`: ilova ichidagi xabarlar (ro'yxat, o'qilmaganlar soni, o'qildi belgisi), Telegram bot bilan bog'lash (bir martalik kod, webhook secret token bilan), email (MailHog dev'da).

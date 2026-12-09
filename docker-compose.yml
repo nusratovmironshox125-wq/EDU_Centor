@@ -1,11 +1,11 @@
 # EDU_Centor: infrastructure and all services.
 #   copy .env.example .env                               (then edit .env)
-#   docker compose up -d --build                         everything (gateway: http://localhost:8080)
+#   docker compose up -d --build                         everything (web app: http://localhost:3000, gateway: http://localhost:8080)
 #   docker compose --profile seed run --rm dev-seeder    demo data (once, after the services are healthy)
 #   docker compose up -d redis kafka kafka-ui minio zipkin mailhog   infrastructure only (services from IntelliJ)
 # PostgreSQL is NOT here: it runs on the host computer (database edu_Center, one schema per service, ADR 0004).
 # Services reach it through DB_HOST=host.docker.internal (extra_hosts: host-gateway on Linux).
-# Only the gateway port is public (NFR-13); infrastructure ports are bound to 127.0.0.1 for local development.
+# Only the web app and the gateway ports are public (NFR-13); infrastructure ports are bound to 127.0.0.1 for local development.
 
 x-service: &service
   env_file: .env
@@ -290,6 +290,19 @@ services:
       timeout: 5s
       retries: 30
       start_period: 30s
+
+  # React app behind nginx; nginx forwards /api and /ws to the gateway (one origin for the browser, ADR 0011).
+  frontend:
+    build:
+      context: frontend
+    image: edu-centor/frontend
+    container_name: edu-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      api-gateway:
+        condition: service_healthy
 
   # Demo data: docker compose --profile seed run --rm dev-seeder
   dev-seeder:

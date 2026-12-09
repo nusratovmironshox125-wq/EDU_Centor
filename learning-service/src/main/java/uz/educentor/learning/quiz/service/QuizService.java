@@ -13,5 +13,8 @@ public interface QuizService {
     /** Teacher view with answers for staff, student view without answers for everybody else. */
     Object view(UUID quizId);
 
+    /** The quiz of a QUIZ assignment, seen the same way as {@link #view}. */
+    Object viewByAssignment(UUID assignmentId);
+
     Quiz getRequired(UUID quizId);
 }

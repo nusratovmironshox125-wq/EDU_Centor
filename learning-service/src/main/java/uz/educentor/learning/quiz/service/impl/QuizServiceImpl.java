@@ -96,6 +96,14 @@ public class QuizServiceImpl implements QuizService {
 
     @Override
     @Transactional(readOnly = true)
+    public Object viewByAssignment(UUID assignmentId) {
+        Quiz quiz = quizzes.findByAssignmentId(assignmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Quiz of assignment", assignmentId));
+        return view(quiz.getId());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Quiz getRequired(UUID quizId) {
         return quizzes.findWithQuestionsById(quizId).orElseThrow(() -> new ResourceNotFoundException("Quiz", quizId));
     }

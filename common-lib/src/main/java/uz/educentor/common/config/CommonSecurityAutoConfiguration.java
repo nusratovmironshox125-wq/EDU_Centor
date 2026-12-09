@@ -15,6 +15,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import uz.educentor.common.api.ResponseFactory;
+import uz.educentor.common.security.CurrentUserProvider;
 import uz.educentor.common.security.JsonSecurityErrorHandler;
 import uz.educentor.common.security.JwtAuthenticationFilter;
 import uz.educentor.common.security.JwtProperties;
@@ -30,7 +31,8 @@ import java.util.List;
  */
 @AutoConfiguration(
         after = CommonCoreAutoConfiguration.class,
-        before = {SecurityAutoConfiguration.class, UserDetailsServiceAutoConfiguration.class})
+        before = {SecurityAutoConfiguration.class, UserDetailsServiceAutoConfiguration.class},
+        beforeName = "org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration")
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @EnableMethodSecurity
 @EnableConfigurationProperties({JwtProperties.class, SecurityProperties.class})
@@ -48,6 +50,12 @@ public class CommonSecurityAutoConfiguration {
     @ConditionalOnMissingBean
     public JwtTokenService jwtTokenService(JwtProperties properties, Clock clock) {
         return new JwtTokenService(properties, clock);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public CurrentUserProvider currentUserProvider() {
+        return new CurrentUserProvider();
     }
 
     @Bean

@@ -17,6 +17,7 @@ import { PaymentsPage } from './pages/PaymentsPage';
 import { QuizPage } from './pages/QuizPage';
 import { RiskPage } from './pages/RiskPage';
 import { TelegramPage } from './pages/TelegramPage';
+import { UsersPage } from './pages/UsersPage';
 import { VideoPage } from './pages/VideoPage';
 
 /** Pages need a signed-in user; the backend checks roles again on every call. */
@@ -45,6 +46,7 @@ export function App() {
         }
       >
         <Route index element={<DashboardPage />} />
+        <Route path="users" element={<Only roles={['ADMIN']}><UsersPage /></Only>} />
         <Route path="courses" element={<Only roles={['ADMIN']}><CoursesPage /></Only>} />
         <Route path="groups" element={<Only roles={['ADMIN', 'TEACHER']}><GroupsPage /></Only>} />
         <Route path="groups/:groupId" element={<Only roles={['ADMIN', 'TEACHER', 'STUDENT']}><GroupPage /></Only>} />

@@ -9,6 +9,7 @@ import { ROLE } from '../lib/format';
 const NAV: Record<Role, { to: string; label: string }[]> = {
   ADMIN: [
     { to: '/', label: 'Bosh sahifa' },
+    { to: '/users', label: 'Foydalanuvchilar' },
     { to: '/courses', label: "Yo'nalishlar" },
     { to: '/groups', label: 'Guruhlar' },
     { to: '/payments', label: "To'lovlar" },

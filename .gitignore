@@ -1,0 +1,18 @@
+# Build
+target/
+!.mvn/wrapper/maven-wrapper.jar
+dist/
+node_modules/
+
+# IDE (.run/ is committed on purpose)
+.idea/
+*.iml
+.vscode/
+
+# Secrets
+.env
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db

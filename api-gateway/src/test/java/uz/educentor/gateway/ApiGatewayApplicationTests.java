@@ -1,23 +1,155 @@
 package uz.educentor.gateway;
 
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
 
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Date;
+import java.util.UUID;
+
+@Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureWebTestClient
 class ApiGatewayApplicationTests {
 
+    static final String SECRET = "test-only-secret-0123456789abcdef0123456789abcdef";
+    static final String ISSUER = "edu-centor";
+    static final StubBackend BACKEND = new StubBackend();
+
+    @Container
+    @ServiceConnection(name = "redis")
+    static final GenericContainer<?> REDIS = new GenericContainer<>(DockerImageName.parse("redis:7-alpine"))
+            .withExposedPorts(6379);
+
+    @DynamicPropertySource
+    static void properties(DynamicPropertyRegistry registry) {
+        registry.add("educentor.jwt.secret", () -> SECRET);
+        registry.add("educentor.services.auth", BACKEND::url);
+    }
+
     @Autowired
     private WebTestClient webClient;
 
+    @LocalServerPort
+    private int port;
+
     @Test
-    void contextLoads_healthEndpoint_returnsUp() {
-        webClient.get().uri("/actuator/health")
-                .exchange()
+    void health_withoutToken_isUp() {
+        webClient.get().uri("/actuator/health").exchange()
                 .expectStatus().isOk()
                 .expectBody().jsonPath("$.status").isEqualTo("UP");
+    }
+
+    @Test
+    void protectedRoute_withoutToken_returns401Json() {
+        webClient.get().uri("/api/v1/users/me").exchange()
+                .expectStatus().isUnauthorized()
+                .expectBody()
+                .jsonPath("$.success").isEqualTo(false)
+                .jsonPath("$.message").isEqualTo("Authentication required");
+    }
+
+    @Test
+    void protectedRoute_withForgedToken_returns401() {
+        String forged = token("another-secret-0123456789abcdef0123456789abcdef", Instant.now().plusSeconds(60));
+
+        webClient.get().uri("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + forged).exchange()
+                .expectStatus().isUnauthorized();
+    }
+
+    @Test
+    void protectedRoute_withExpiredToken_returns401() {
+        String expired = token(SECRET, Instant.now().minusSeconds(60));
+
+        webClient.get().uri("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + expired).exchange()
+                .expectStatus().isUnauthorized();
+    }
+
+    @Test
+    void protectedRoute_withValidToken_isForwardedWithHeaders() {
+        String valid = token(SECRET, Instant.now().plusSeconds(60));
+
+        webClient.get().uri("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + valid).exchange()
+                .expectStatus().isOk()
+                .expectHeader().exists("X-Correlation-Id")
+                .expectBody()
+                .jsonPath("$.path").isEqualTo("/api/v1/users/me")
+                .jsonPath("$.auth").isEqualTo("present")
+                .jsonPath("$.correlation").isEqualTo("present");
+    }
+
+    @Test
+    void login_isPublicAndLimitedToFivePerMinute() {
+        for (int i = 0; i < 5; i++) {
+            login("10.0.0.1").expectStatus().isOk();
+        }
+        login("10.0.0.1").expectStatus().isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    @Test
+    void cors_preflightFromFrontend_isAllowed() {
+        realHttpClient().options().uri("/api/v1/users/me")
+                .header(HttpHeaders.ORIGIN, "http://localhost:3000")
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET")
+                .exchange()
+                .expectStatus().isOk()
+                .expectHeader().valueEquals(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://localhost:3000");
+    }
+
+    @Test
+    void cors_preflightFromUnknownOrigin_isRejected() {
+        realHttpClient().options().uri("/api/v1/users/me")
+                .header(HttpHeaders.ORIGIN, "http://evil.example")
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET")
+                .exchange()
+                .expectStatus().isForbidden();
+    }
+
+    @Test
+    void swaggerUi_isServed() {
+        webClient.get().uri("/swagger-ui.html").exchange()
+                .expectStatus().is3xxRedirection();
+    }
+
+    /** CORS checks compare the Origin with the real request host, so use a real HTTP connection. */
+    private WebTestClient realHttpClient() {
+        return WebTestClient.bindToServer().baseUrl("http://localhost:" + port).build();
+    }
+
+    private WebTestClient.ResponseSpec login(String forwardedFor) {
+        return webClient.mutate().responseTimeout(Duration.ofSeconds(10)).build()
+                .post().uri("/api/v1/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("{\"login\":\"x\",\"password\":\"y\"}")
+                .exchange();
+    }
+
+    private static String token(String secret, Instant expiresAt) {
+        return Jwts.builder()
+                .subject(UUID.randomUUID().toString())
+                .issuer(ISSUER)
+                .claim("role", "ADMIN")
+                .issuedAt(Date.from(expiresAt.minusSeconds(900)))
+                .expiration(Date.from(expiresAt))
+                .signWith(Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8)))
+                .compact();
     }
 }

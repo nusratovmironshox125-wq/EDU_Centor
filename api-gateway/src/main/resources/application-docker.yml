@@ -1,1 +1,17 @@
-# Inside docker compose. Service URLs point to container names (phase 1).
+# Inside docker compose: services by container name, every secret from .env.
+spring:
+  data:
+    redis:
+      host: redis
+
+educentor:
+  jwt:
+    secret: ${JWT_SECRET}
+  services:
+    auth: http://auth-service:8081
+    academic: http://academic-service:8082
+    learning: http://learning-service:8083
+    media: http://media-service:8084
+    billing: http://billing-service:8085
+    insight: http://insight-service:8086
+    notification: http://notification-service:8087

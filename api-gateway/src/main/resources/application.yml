@@ -4,7 +4,78 @@ server:
 spring:
   application:
     name: api-gateway
-  # Routes, JWT check, rate limit and the shared Swagger UI are added in phase 1.
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  cloud:
+    gateway:
+      server:
+        webflux:
+          globalcors:
+            cors-configurations:
+              "[/**]":
+                allowed-origins:
+                  - "${FRONTEND_ORIGIN:http://localhost:3000}"
+                allowed-methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+                allowed-headers: "*"
+                exposed-headers: X-Correlation-Id
+                allow-credentials: true
+                max-age: 3600
+          default-filters:
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_UNIQUE
+          routes:
+            # --- auth-service ---------------------------------------------------------------
+            # Login: 5 requests per minute per IP (1 token/s refill, 12 tokens per request, burst 60).
+            - id: auth-login
+              uri: ${educentor.services.auth}
+              order: 0
+              predicates:
+                - Path=/api/v1/auth/login
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@ipKeyResolver}"
+                    redis-rate-limiter.replenishRate: 1
+                    redis-rate-limiter.burstCapacity: 60
+                    redis-rate-limiter.requestedTokens: 12
+            - id: auth
+              uri: ${educentor.services.auth}
+              order: 10
+              predicates:
+                - Path=/api/v1/auth/**,/api/v1/users/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    # 100 requests per minute per user (5 tokens/s refill, 3 tokens per request, burst 300).
+                    key-resolver: "#{@userKeyResolver}"
+                    redis-rate-limiter.replenishRate: 5
+                    redis-rate-limiter.burstCapacity: 300
+                    redis-rate-limiter.requestedTokens: 3
+            # --- OpenAPI documents of every service, shown in one Swagger UI ------------------
+            - id: docs-auth
+              uri: ${educentor.services.auth}
+              predicates:
+                - Path=/v3/api-docs/auth
+              filters:
+                - SetPath=/v3/api-docs
+
+educentor:
+  jwt:
+    issuer: edu-centor
+    secret: ${JWT_SECRET:}
+    public-paths:
+      - /api/v1/auth/login
+      - /api/v1/auth/refresh
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - name: auth
+        url: /v3/api-docs/auth
 
 management:
   endpoints:

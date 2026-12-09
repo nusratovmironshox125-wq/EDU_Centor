@@ -1,1 +1,16 @@
-# Local run from IntelliJ. Service URLs point to localhost ports (phase 1).
+# Local run from IntelliJ: services on localhost ports, secrets from .env in the project root.
+spring:
+  config:
+    import: optional:file:.env[.properties]
+
+educentor:
+  jwt:
+    secret: ${JWT_SECRET}
+  services:
+    auth: http://localhost:8081
+    academic: http://localhost:8082
+    learning: http://localhost:8083
+    media: http://localhost:8084
+    billing: http://localhost:8085
+    insight: http://localhost:8086
+    notification: http://localhost:8087
